@@ -22,6 +22,12 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.5.1 (2026-12-22)
+
+### 🐛 Fixed
+
+- 🔄 Waves starts again by itself after an update on PCs where another program has installed its own `find` command. The update that brings you to this version still uses the old way, so you may have to start Waves yourself one last time.
+
 ## 🗂️ v0.5.0 (2026-12-22)
 
 ### ✨ Added

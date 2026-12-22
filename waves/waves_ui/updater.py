@@ -1881,6 +1881,7 @@ class AppUpdater:
         # the field is diagnosable.
         cmd = (
             f"@echo off\r\n"
+            f"{_HELPER_TOOLS}"
             f'set "INSTALL=%WAVES_UPDATE_1%"\r\n'
             f'set "BACKUP=%WAVES_UPDATE_2%"\r\n'
             f'set "NEWTREE=%WAVES_UPDATE_3%"\r\n'
@@ -1894,7 +1895,7 @@ class AppUpdater:
             f":wait\r\n"
             f"set /a tries+=1\r\n"
             f"if %tries% GTR {self._HELPER_WAIT_TICKS} goto giveup\r\n"
-            f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)\r\n'
+            f'"%SYS%\\tasklist.exe" /FI "PID eq {pid}" 2>nul | "%SYS%\\find.exe" "{pid}" >nul && ("%SYS%\\ping.exe" -n 2 127.0.0.1 >nul & goto wait)\r\n'
             f'echo app exited after %tries% checks >> "%LOG%"\r\n'
             f'if not exist "%NEWTREE%" (echo already applied elsewhere, nothing to do >> "%LOG%" & goto done)\r\n'
             f'if exist "%KEPT%" (echo backup holds files that were not part of Waves, applying nothing >> "%LOG%" & goto relaunch)\r\n'
@@ -1903,7 +1904,7 @@ class AppUpdater:
             f":swap\r\n"
             f"set /a mtries+=1\r\n"
             f'move "%INSTALL%" "%BACKUP%" >> "%LOG%" 2>&1 && goto swapin\r\n'
-            f"if %mtries% LSS 30 (ping -n 2 127.0.0.1 >nul & goto swap)\r\n"
+            f"if %mtries% LSS 30 (%SYS%\\ping.exe -n 2 127.0.0.1 >nul & goto swap)\r\n"
             f'echo backup rename failed, relaunching old build >> "%LOG%"\r\n'
             f'echo swap_failed in_use> "%OUTCOME%"\r\n'
             f"goto relaunch\r\n"
@@ -1911,7 +1912,7 @@ class AppUpdater:
             f'move "%NEWTREE%" "%INSTALL%" >> "%LOG%" 2>&1 || (echo swap-in failed >> "%LOG%" & echo swap_failed swap_in> "%OUTCOME%" & goto restore)\r\n'
             f'if not exist "%TARGET%" (echo swap left no {target.name} >> "%LOG%" & echo swap_failed no_exe> "%OUTCOME%" & goto restore)\r\n'
             f'echo swap ok, reclaiming anything that was not part of Waves >> "%LOG%"\r\n'
-            f'robocopy "%BACKUP%" "%INSTALL%" /E /MOVE /XC /XN /XO /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >> "%LOG%" 2>&1\r\n'
+            f'"%SYS%\\robocopy.exe" "%BACKUP%" "%INSTALL%" /E /MOVE /XC /XN /XO /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >> "%LOG%" 2>&1\r\n'
             f'if %ERRORLEVEL% GEQ 8 (echo could not reclaim, keeping the backup folder >> "%LOG%" & echo Waves kept this folder because it holds files that were not part of the app.> "%KEPT%" & goto relaunch)\r\n'
             f'rmdir /S /Q "%BACKUP%" >nul 2>&1\r\n'
             f"goto relaunch\r\n"
@@ -2084,6 +2085,7 @@ class AppUpdater:
         # exe stays briefly locked after exit; every step logs to update.log.
         cmd = (
             f"@echo off\r\n"
+            f"{_HELPER_TOOLS}"
             f'set "TARGET=%WAVES_UPDATE_1%"\r\n'
             f'set "BACKUP=%WAVES_UPDATE_2%"\r\n'
             f'set "NEWEXE=%WAVES_UPDATE_3%"\r\n'
@@ -2094,7 +2096,7 @@ class AppUpdater:
             f":wait\r\n"
             f"set /a tries+=1\r\n"
             f'if %tries% GTR {self._HELPER_WAIT_TICKS} (echo gave up waiting for pid {pid}, nothing applied >> "%LOG%" & del "%~f0" & exit /b 1)\r\n'
-            f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)\r\n'
+            f'"%SYS%\\tasklist.exe" /FI "PID eq {pid}" 2>nul | "%SYS%\\find.exe" "{pid}" >nul && ("%SYS%\\ping.exe" -n 2 127.0.0.1 >nul & goto wait)\r\n'
             f'echo app exited after %tries% checks >> "%LOG%"\r\n'
             # The same post-wait recheck the tree helper does, which this half
             # never had: another copy's helper may have applied the very same
@@ -2107,7 +2109,7 @@ class AppUpdater:
             f":swap\r\n"
             f"set /a mtries+=1\r\n"
             f'move /Y "%TARGET%" "%BACKUP%" >> "%LOG%" 2>&1 && goto newin\r\n'
-            f"if %mtries% LSS 30 (ping -n 2 127.0.0.1 >nul & goto swap)\r\n"
+            f"if %mtries% LSS 30 (%SYS%\\ping.exe -n 2 127.0.0.1 >nul & goto swap)\r\n"
             f'echo backup move failed, relaunching old build >> "%LOG%"\r\n'
             f'echo swap_failed in_use> "%OUTCOME%"\r\n'
             f'start "" "%TARGET%" & del "%~f0" & exit /b 1\r\n'
@@ -2195,6 +2197,14 @@ class AppUpdater:
         except Exception:
             logger.exception("relaunch failed")
 
+
+#: First lines of both Windows helpers. They call the Windows tools by full path:
+#: another "find" earlier on PATH (coreutils, Git, Cygwin) fails on find's own
+#: syntax, which read as "the app has exited". The helper then swapped the
+#: install under the running app and relaunched beside it, and the new copy
+#: handed over to the old one and quit. PATH itself is left alone, because the
+#: relaunched app inherits this environment.
+_HELPER_TOOLS = 'set "SYS=%SystemRoot%\\System32"\r\n'
 
 #: Waits for the quitting copy ($1, a pid) to exit, then opens the bundle ($2).
 _MACOS_RELAUNCH_SCRIPT = (

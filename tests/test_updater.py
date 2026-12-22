@@ -642,7 +642,7 @@ def test_apply_windows_tree_helper_reclaims_foreign_files_before_deleting_the_ba
     _, install_root, target, _, script = _tree_helper_script(tmp_path, monkeypatch)
     lines = script.replace("\r\n", "\n").split("\n")
 
-    reclaim = next(i for i, ln in enumerate(lines) if ln.startswith('robocopy "%BACKUP%" "%INSTALL%"'))
+    reclaim = next(i for i, ln in enumerate(lines) if ln.startswith('"%SYS%\\robocopy.exe" "%BACKUP%" "%INSTALL%"'))
     assert "/XC /XN /XO" in lines[reclaim]  # copy back only what the new tree lacks
     assert "/MOVE" in lines[reclaim]  # a rename per file: no second copy of a music library
     assert "/XJ" in lines[reclaim]  # never walk into a junction
@@ -802,7 +802,7 @@ def _wait_seconds(script: str) -> float:
     the four-hour wait was introduced to fix.
     """
     line = next(ln for ln in script.replace("\r\n", "\n").split("\n") if "goto wait" in ln)
-    match = re.search(r"ping -n (\d+) ", line)
+    match = re.search(r'ping(?:\.exe"?)? -n (\d+) ', line)
     assert match, f"the wait loop has no delay at all: {line}"
     return AppUpdater._HELPER_WAIT_TICKS * (int(match.group(1)) - 1)
 
