@@ -137,11 +137,10 @@ def test_tray_host_never_loads_on_macos():
         assert call in tray
 
 
-def test_packaged_builds_keep_the_tray_module_off_macos_only():
+def test_packaged_builds_keep_the_tray_module():
     trim = (_ROOT / "tools" / "trim_qt_bundle.sh").read_text(encoding="utf-8")
-    assert "KEEP_TRAY=0" in trim and "KEEP_TRAY=1" in trim
-    keep = trim[trim.index('if [ "$KEEP_TRAY" = 1 ]; then') :]
-    assert "*LabsPlatform*) continue ;;" in keep
-    assert "libQt6Widgets.so*|Qt6Widgets.dll) continue ;;" in keep
+    assert "*LabsPlatform*) continue ;;" in trim
+    assert "Qt6Widgets.dll) continue ;;" in trim
+    assert "qml/Qt/labs/platform" not in trim
     # The Python binding still goes everywhere: the app stays a QGuiApplication.
     assert "PYSIDE_BINDINGS=(QtWidgets QtOpenGL QtQuick)" in trim

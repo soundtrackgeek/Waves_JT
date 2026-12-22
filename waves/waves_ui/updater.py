@@ -69,9 +69,9 @@ _UA = "Waves-updater"
 
 # The public GitHub repo that hosts Waves releases, as ``"owner/name"``. When
 # blank the updater is dormant (no network, ``status() -> "not_configured"``);
-# it is set here at release time to the public Waves repo. The value ships in
+# it is set here to this fork's own releases, signed with this fork's own key. The value ships in
 # the binary and is inherently public once released, so this is not a secret.
-REPO = "iamprivacy/Waves"
+REPO = "soundtrackgeek/Waves_JT"
 
 # Asset-name matching. CI names release assets per platform; rather than pin
 # exact names (which don't exist yet), match on OS/arch tokens so the updater
@@ -534,6 +534,10 @@ def _select_asset(
         if low.endswith(_SIDECAR_EXTS) or not any(t in low for t in os_tokens):
             continue
         if low.endswith(".appimage") != prefer_appimage:
+            continue
+        if "setup" in low:
+            # The Windows installer, for first installs only. A bare .exe here
+            # is taken for the app itself and would replace Waves.exe.
             continue
         if ("legacy" in low) != want_legacy:
             continue

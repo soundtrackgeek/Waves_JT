@@ -22,6 +22,20 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.3.0 (2026-12-22)
+
+### ✨ Added
+
+- 🪟 Waves now has a Windows installer. It needs no admin rights, adds Waves to the Start menu and can be removed from Windows Settings.
+
+### 🔧 Changed
+
+- 🔄 This fork now finds its updates in its own GitHub releases, signed with its own key. If you use the original Waves, install this version once with the installer; later updates arrive inside the app.
+
+### 🗑️ Removed
+
+- 📦 This fork no longer offers builds for macOS, Linux or Windows on ARM. Use the original Waves there.
+
 ## 🗂️ v0.2.13 (2026-11-30)
 
 ### 🔧 Changed

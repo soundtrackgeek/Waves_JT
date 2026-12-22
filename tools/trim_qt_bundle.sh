@@ -9,35 +9,13 @@
 # bundled Chromium (QtWebEngineCore). Removing unreferenced modules is safe:
 # nothing imports them, so nothing loads them.
 #
-# Works on all three packaged layouts; pass the bundle ROOT:
-#   macOS:    dist/waves.app        (libs live under Contents/MacOS, bare names)
-#   Linux:    dist/waves.dist       (libQt6Foo.so.6)
-#   Windows:  dist/waves.dist       (Qt6Foo.dll)
-# Qt library names differ per OS, so module matching is by SUBSTRING, which makes
-# the one token list work everywhere. macOS is the only layout verified locally;
-# the Linux/Windows legs are exercised on CI.
+# Pass the bundle ROOT, dist/waves.dist. Module matching is by SUBSTRING.
 set -euo pipefail
 
-DIR="${1:-dist/waves.app}"
-[ -e "$DIR" ] || { echo "error: '$DIR' not found; build first (make gui-waves)" >&2; exit 1; }
+DIR="${1:-dist/waves.dist}"
+[ -e "$DIR" ] || { echo "error: '$DIR' not found; build first (make gui-waves-windows)" >&2; exit 1; }
 
-# Resolve the directory that holds the Qt libraries + the PySide6/ tree.
-if [ -d "$DIR/Contents/MacOS" ]; then
-  LIBDIR="$DIR/Contents/MacOS"        # macOS .app bundle
-elif [ "$(basename "$DIR")" = "MacOS" ]; then
-  LIBDIR="$DIR"                       # already pointed at Contents/MacOS
-else
-  LIBDIR="$DIR"                       # Linux/Windows standalone .dist root
-fi
-# The tray icon (run in background on Windows and Linux) comes from the
-# Qt.labs.platform QML module, whose library links the QtWidgets LIBRARY (the
-# Python binding stays removed). macOS uses the Dock and never imports it, so
-# the Mac bundle still drops all three.
-if [ -d "$DIR/Contents/MacOS" ] || [ "$(basename "$DIR")" = "MacOS" ]; then
-  KEEP_TRAY=0
-else
-  KEEP_TRAY=1
-fi
+LIBDIR="$DIR"
 [ -d "$LIBDIR/PySide6" ] || { echo "error: '$LIBDIR' doesn't look like a Waves bundle (no PySide6/)" >&2; exit 1; }
 
 # QML modules under PySide6/qml/ that Waves never imports (same relative path on
@@ -140,12 +118,9 @@ for b in "${PYSIDE_BINDINGS[@]}"; do
   rm -f "$LIBDIR/PySide6/$b.so" "$LIBDIR/PySide6/$b.pyd" "$LIBDIR/PySide6/$b"*.so
 done
 # The QWidget-only style plugins pull QtWidgets and are never used by a
-# QtQuick.Controls.Basic app. The Qt.labs.platform QML module goes too where
-# the tray is not used (see KEEP_TRAY above).
+# QtQuick.Controls.Basic app. The Qt.labs.platform QML module stays: the
+# tray icon comes from it, and its library links the QtWidgets LIBRARY.
 rm -rf "$LIBDIR/PySide6/qt-plugins/styles" "$LIBDIR/PySide6/Qt/plugins/styles"
-if [ "$KEEP_TRAY" = 0 ]; then
-  rm -rf "$LIBDIR/PySide6/qml/Qt/labs/platform"
-fi
 
 # .qmltypes are qmllint/Qt Creator metadata; the QML engine reads qmldir, never
 # these. 2.2 MB across ~56 files.
@@ -164,12 +139,6 @@ for pdir in "$LIBDIR/PySide6/qt-plugins/imageformats" "$LIBDIR/PySide6/Qt/plugin
   done
 done
 rm -rf "$LIBDIR/PySide6/qt-plugins/iconengines" "$LIBDIR/PySide6/Qt/plugins/iconengines"
-
-# The darwin media backend is idle: Qt 6 defaults to the ffmpeg backend and
-# Waves sets no QT_MEDIA_BACKEND override, so libffmpegmediaplugin (kept) is
-# the one that loads.
-rm -f "$LIBDIR/PySide6/qt-plugins/multimedia/libdarwinmediaplugin.dylib" \
-      "$LIBDIR/PySide6/Qt/plugins/multimedia/libdarwinmediaplugin.dylib"
 
 # pycryptodome native modules: the app's ONLY Crypto surface is the updater's
 # Ed25519 verify() (waves_ui/signing.py, raw 32-byte key, no PEM), so of the
@@ -191,13 +160,6 @@ if [ -d "$LIBDIR/Crypto" ]; then
   done
 fi
 
-# On the arm64 macOS legs Nuitka copies BOTH the versioned Homebrew OpenSSL
-# libraries and their unversioned symlink twins; only the versioned pair is
-# linked (same install ID, checked with otool -L). The Intel legs already
-# avoid this pre-build in CI; this covers local builds and is a no-op there.
-if [ -e "$LIBDIR/libcrypto.3.dylib" ]; then rm -f "$LIBDIR/libcrypto.dylib"; fi
-if [ -e "$LIBDIR/libssl.3.dylib" ]; then rm -f "$LIBDIR/libssl.dylib"; fi
-
 shopt -s nullglob
 for token in "${MODULE_TOKENS[@]}"; do
   for f in "$LIBDIR"/*"$token"*; do
@@ -206,12 +168,10 @@ for token in "${MODULE_TOKENS[@]}"; do
       *penGLWidgets*) : ;;   # QtOpenGLWidgets is removable; fall through to rm
       *penGL*) continue ;;   # any other *OpenGL* is the framework QtQuick needs; KEEP
     esac
-    if [ "$KEEP_TRAY" = 1 ]; then
-      case "$base" in
-        *LabsPlatform*) continue ;;                       # the tray's QML module library
-        libQt6Widgets.so*|Qt6Widgets.dll) continue ;;     # the one library it links
-      esac
-    fi
+    case "$base" in
+      *LabsPlatform*) continue ;;    # the tray's QML module library
+      Qt6Widgets.dll) continue ;;    # the one library it links
+    esac
     rm -rf "$f"
   done
 done

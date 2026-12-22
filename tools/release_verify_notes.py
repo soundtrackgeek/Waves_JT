@@ -17,7 +17,7 @@ import sys
 
 from waves.waves_ui.signing import parse_sha256sums, public_key_pem
 
-README_VERIFY_URL = "https://github.com/iamprivacy/Waves#verify-a-download"
+README_VERIFY_URL = "https://github.com/soundtrackgeek/Waves_JT#verify-a-download"
 
 
 def verify_notes(manifest_text: str) -> str:
@@ -37,7 +37,7 @@ def verify_notes(manifest_text: str) -> str:
         public_key_pem().rstrip("\n"),
         "```",
         "",
-        "From a folder holding the zip, `SHA256SUMS` and `SHA256SUMS.sig` (Linux, or macOS with OpenSSL 3 from Homebrew in place of the built-in `openssl`):",
+        "In Git Bash, from a folder holding your download, `SHA256SUMS` and `SHA256SUMS.sig`:",
         "",
         "```bash",
         "printf '%s\\n' '-----BEGIN PUBLIC KEY-----' '"
@@ -48,7 +48,7 @@ def verify_notes(manifest_text: str) -> str:
         "grep -v '^#' SHA256SUMS | tr -d '\\r' | shasum -a 256 --ignore-missing -c -",
         "```",
         "",
-        f"Windows steps and details: [Verify a download]({README_VERIFY_URL}).",
+        f"PowerShell steps and details: [Verify a download]({README_VERIFY_URL}).",
     ]
     return "\n".join(lines) + "\n"
 

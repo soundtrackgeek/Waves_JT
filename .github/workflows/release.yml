@@ -1,0 +1,228 @@
+# Builds and publishes a Windows release of this fork.
+#
+# Runs on every push to main, and does nothing when the current version is
+# already released. Bumping __version__ is therefore what cuts a release: no tag
+# is pushed by hand, and a run that failed is retried by the next push or by
+# starting this workflow manually.
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the release. Off = build and test only, and keep the files as a workflow artifact."
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Never cancel a running release: it could be halfway through publishing.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  ZIP: waves_windows-x64.zip
+  SETUP: waves_windows-x64_setup.exe
+
+jobs:
+  check:
+    if: github.repository == 'soundtrackgeek/Waves_JT' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Decide whether this version needs a release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+        run: |
+          VERSION="$(python tools/release_preflight.py version)"
+          # Listed, not looked up one by one: a failed lookup must stop the run,
+          # not read as "not released yet".
+          RELEASED="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft | not) | .tag_name')"
+          LATEST="$(sort -V <<<"$RELEASED" | tail -n 1)"
+          BUILD=true; PUBLISH=true
+          if [ "$DRY_RUN" = true ]; then
+            PUBLISH=false; LATEST=""
+          elif grep -Fxq "v$VERSION" <<<"$RELEASED"; then
+            BUILD=false; PUBLISH=false
+            echo "v$VERSION is already released; nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          { echo "version=$VERSION"; echo "latest=$LATEST"; echo "build=$BUILD"; echo "publish=$PUBLISH"; } >> "$GITHUB_OUTPUT"
+      - name: Check version, changelog and update source
+        if: steps.plan.outputs.build == 'true'
+        env:
+          LATEST: ${{ steps.plan.outputs.latest }}
+        run: python tools/release_preflight.py check --repo "$GITHUB_REPOSITORY" --latest "$LATEST"
+      - name: Install the signing library
+        if: steps.plan.outputs.build == 'true'
+        run: python -m pip install --quiet pycryptodome==3.23.0
+      - name: Check the signing key matches the one built into the app
+        if: steps.plan.outputs.build == 'true'
+        env:
+          WAVES_SIGNING_KEY: ${{ secrets.WAVES_SIGNING_KEY }}
+        run: python tools/release_preflight.py check-key
+
+  test:
+    # On Linux, beside the build: part of upstream's updater suite cannot pass
+    # on Windows (it checks macOS and Linux file behavior).
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up the environment
+        uses: ./.github/actions/setup-poetry-env
+      - name: Install the Qt runtime libraries
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1
+      - name: Test the update and release code
+        run: |
+          source $VENV
+          poetry run pytest -q tests/test_updater.py tests/test_updater_integration.py tests/test_signing.py tests/test_package_version.py tests/test_changelog_format.py tests/test_fork_release.py tests/test_release_verify_notes.py
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up the environment
+        uses: ./.github/actions/setup-poetry-env
+      - name: Build the app
+        run: |
+          for try in 1 2 3; do command -v make && break; choco install make -y; sleep 15; done
+          command -v make
+          source $VENV
+          poetry run make gui-waves-windows
+          mv dist/waves.dist dist/Waves
+      - name: Package the zip the in-app updater installs
+        working-directory: dist
+        run: python -c "import shutil; shutil.make_archive('waves_windows-x64', 'zip', '.', 'Waves')"
+      - name: Package the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          for ($try = 1; -not (Test-Path $iscc) -and $try -le 3; $try++) {
+            choco install innosetup -y --no-progress
+            if (-not (Test-Path $iscc)) { Start-Sleep 15 }
+          }
+          & $iscc /Qp "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\dist\Waves" "/DOutputDir=$PWD\dist" packaging\windows\waves.iss
+          if ($LASTEXITCODE) { throw "ISCC failed with exit code $LASTEXITCODE" }
+      # The one place a finished installer runs before a user has it: install,
+      # start the installed app, then uninstall and check that a file the user
+      # put in the folder survives.
+      - name: Install, launch and uninstall
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_OPENGL: software
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\Waves"
+          $silent = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          $setup = Start-Process "dist\$env:SETUP" ($silent + "/LOG=$env:RUNNER_TEMP\setup.log") -Wait -PassThru
+          if ($setup.ExitCode) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 60; throw "setup exited with $($setup.ExitCode)" }
+          $exe = "$dir\Waves.exe"
+          $built = (Get-Item $exe).VersionInfo.ProductVersion
+          if (-not $built.StartsWith($env:VERSION)) { throw "Waves.exe reports $built, expected $env:VERSION" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Waves.lnk")) { throw "no Start menu shortcut" }
+          $app = Start-Process $exe -PassThru
+          if ($app.WaitForExit(20000)) { throw "Waves exited early with $($app.ExitCode)" }
+          $app.Kill($true); $app.WaitForExit()
+          Set-Content "$dir\mine.txt" "not part of Waves"
+          $gone = Start-Process "$dir\unins000.exe" $silent -Wait -PassThru
+          if ($gone.ExitCode) { throw "uninstall exited with $($gone.ExitCode)" }
+          $left = @(Get-ChildItem $dir -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
+          if ("$left" -ne "mine.txt") { throw "after uninstall the folder holds: $left" }
+          "Installed, launched and uninstalled v$env:VERSION."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waves-windows
+          path: |
+            dist/${{ env.ZIP }}
+            dist/${{ env.SETUP }}
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [check, test, build]
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TAG: v${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up the environment
+        uses: ./.github/actions/setup-poetry-env
+      - uses: actions/download-artifact@v4
+        with:
+          name: waves-windows
+          path: out
+      - name: Write SHA256SUMS
+        # The version line is covered by the signature, and is what the updater's
+        # downgrade protection reads.
+        working-directory: out
+        run: |
+          sha256sum "$ZIP" "$SETUP" > ../sums
+          { echo "# waves-version: $TAG"; cat ../sums; } > SHA256SUMS
+          cat SHA256SUMS
+      - name: Sign SHA256SUMS
+        env:
+          WAVES_SIGNING_KEY: ${{ secrets.WAVES_SIGNING_KEY }}
+        run: |
+          source $VENV
+          poetry run python tools/sign_manifest.py out/SHA256SUMS out/SHA256SUMS.sig
+      - name: Write the release notes
+        run: |
+          source $VENV
+          {
+            echo "**Install on Windows:** download \`$SETUP\` below and run it. Already have Waves? Update from Settings inside the app."
+            echo
+            poetry run python tools/release_preflight.py notes
+            echo
+            poetry run python tools/release_verify_notes.py out/SHA256SUMS
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A tag that already names other code would be published as this build.
+          TAGGED="$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -n 1 | cut -f1)"
+          if [ -n "$TAGGED" ] && [ "$TAGGED" != "$GITHUB_SHA" ]; then
+            echo "::error::tag $TAG already exists on $TAGGED, not on $GITHUB_SHA; delete the tag or bump the version."
+            exit 1
+          fi
+          # An interrupted earlier run can leave a draft for this tag behind.
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          # Uploaded to a draft, then made public: the updater never sees a
+          # release that is missing its files or its signature.
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Waves $TAG" --notes-file RELEASE_NOTES.md \
+            "out/$SETUP" "out/$ZIP" out/SHA256SUMS out/SHA256SUMS.sig
+          gh release edit "$TAG" --draft=false --latest
+          echo "Published [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)" >> "$GITHUB_STEP_SUMMARY"

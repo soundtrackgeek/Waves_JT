@@ -13,7 +13,7 @@
      frontends among them) treat each source line as its own line and stack
      them vertically. -->
 <p align="center">
-  <a href="https://github.com/iamprivacy/Waves/releases/latest"><img src="https://img.shields.io/github/v/release/iamprivacy/Waves?style=flat-square&label=release&labelColor=04140a&color=22a64a" alt="Latest release"></a> <a href="#install"><img src="https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-22a64a?style=flat-square&labelColor=04140a" alt="Platforms: macOS, Windows, Linux"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-22a64a?style=flat-square&labelColor=04140a" alt="License: AGPL-3.0"></a>
+  <a href="https://github.com/soundtrackgeek/Waves_JT/releases/latest"><img src="https://img.shields.io/github/v/release/soundtrackgeek/Waves_JT?style=flat-square&label=release&labelColor=04140a&color=22a64a" alt="Latest release"></a> <a href="#install"><img src="https://img.shields.io/badge/platform-Windows-22a64a?style=flat-square&labelColor=04140a" alt="Platform: Windows"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-22a64a?style=flat-square&labelColor=04140a" alt="License: AGPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -26,14 +26,14 @@
   <sub>Every new release from the artists you follow, in one feed. What arrived since you last looked waits under Just in until you open it or mark it seen.</sub>
 </p>
 
-Waves is a desktop app for macOS, Windows and Linux. Search all of TIDAL from one bar, listen before you choose, and keep a track, an album, a playlist or an artist's whole discography on your own drive, tagged and filed the way your music player expects. Follow the artists you love, and everything new they put out lands in one feed.
+Waves is a desktop app for Windows. Search all of TIDAL from one bar, listen before you choose, and keep a track, an album, a playlist or an artist's whole discography on your own drive, tagged and filed the way your music player expects. Follow the artists you love, and everything new they put out lands in one feed.
 
 > [!NOTE]
 > A paid TIDAL plan is required. Waves saves from **your own** account, for your personal, non-commercial use, and can only save what your account can play, up to HiRes Lossless / TIDAL MAX (24-bit, 192 kHz) and Dolby Atmos where available.
 
 <table>
   <tr>
-    <td align="center" width="25%">🖥️<br><strong>Truly native</strong><br><sub>macOS, Windows and Linux, on Intel/AMD and ARM. One real window: no web view, no Electron.</sub></td>
+    <td align="center" width="25%">🖥️<br><strong>Truly native</strong><br><sub>A real Windows app in one window: no web view, no Electron.</sub></td>
     <td align="center" width="25%">🎚️<br><strong>Up to 24-bit / 192 kHz</strong><br><sub>HiRes Lossless, TIDAL MAX and Dolby Atmos, whenever your account can play them.</sub></td>
     <td align="center" width="25%">🔒<br><strong>Private by design</strong><br><sub>No telemetry, no analytics, no tracking. Your sign-in and your music stay on your machine.</sub></td>
     <td align="center" width="25%">🌊<br><strong>Open source</strong><br><sub>AGPL-3.0, today and always. Read every line of it.</sub></td>
@@ -61,7 +61,7 @@ Follow artists and Waves keeps watch for you. The **Releases** tab, right next t
 - Your TIDAL favorite artists join your follows automatically, and Waves changes your TIDAL favorites only if you ask.
 - While Waves is open, it checks your artists in the background at a gentle pace. It first asks TIDAL for every followed artist's newest releases (when Waves opens, now and then while it runs, and on **CHECK NOW**) and checks the artists with something new right away, together with the ones TIDAL's and ListenBrainz's new-release lists name, so a release shows up within about a minute. **CHECK NOW** runs a check on demand.
 - What arrived since you last looked gathers in a **Just in** section at the top of the feed, each release marked until you open it or press **MARK AS SEEN** (**Just-in marks last**, Settings → Releases, can clear them all as you leave instead).
-- Upcoming releases have their own filter, a count shows what you haven't seen yet, and every page has a search box (Cmd+F, or Ctrl+F on Windows and Linux). **Featured releases** (ones another artist leads) and **Music videos** can each be hidden in Settings → Releases.
+- Upcoming releases have their own filter, a count shows what you haven't seen yet, and every page has a search box (Ctrl+F). **Featured releases** (ones another artist leads) and **Music videos** can each be hidden in Settings → Releases.
 - Waves can also save each new release on the day it comes out (off by default), only the kinds you pick: albums, EPs, singles or guest tracks.
 
 **Everyone you follow, three ways.** Sort by name or by latest release. With **Also check MusicBrainz** on (Settings → Releases, off by default), the Ledger also marks the releases TIDAL does not carry, and releases show the day they first came out.
@@ -139,7 +139,7 @@ Your favorite albums, tracks, artists, videos, playlists and mixes, sortable and
 - Point Waves at your music folder (Settings → Library) and the albums, artists and tracks you already own wear an **IN LIBRARY** mark wherever they appear (on covers, a corner dot that spells it out when you point at it), color-coded by the quality you hold, and a download shows it as soon as it finishes. The mark shows only on the artist your library holds, and a namesake's page says it is a different artist, with a button to open yours. It reads your tags, so it works on a library Waves didn't create, and bulk saves skip what you have (**Skip what you already have**, on by default). The scan is off by default, incremental, NAS-friendly and read-only.
 - Waves remembers what it has saved: buttons read **DOWNLOADED** across sessions, and album, artist and playlist saves fetch only what's missing. A copy it finds that it did not fetch itself is measured for its quality first. Raise the quality setting later and lower-quality copies offer **DOWNLOAD** again, and the better file keeps the tags you gave the old one.
 - Waves only ever looks in two places, your download folder and your library folder. Turn **Skip existing** off and every track is saved again, wherever you already have it.
-- **At home on a NAS.** Saving straight to an SMB share is a first-class path: finished tracks land in a few large writes, brief hiccups retry on their own, and an unreachable folder gets one clear dialog with Try again instead of a wall of failures. On macOS, a share the system ejected is mounted back automatically.
+- **At home on a NAS.** Saving straight to an SMB share is a first-class path: finished tracks land in a few large writes, brief hiccups retry on their own, and an unreachable folder gets one clear dialog with Try again instead of a wall of failures.
 
 ### 🧾 A queue that tells you the truth
 
@@ -161,7 +161,7 @@ A rail down the side groups every setting into short sections under Music, Files
 
 - **FFmpeg in one click.** Waves fetches a trusted, checksum-verified FFmpeg build for your OS and CPU, no hunting down binaries or editing paths. A color-coded status light shows where things stand, and anything that would come out degraded without FFmpeg warns you first, with a one-click fix.
 - **Desktop notifications.** Off by default; a master switch in Settings → Notifications turns them on and sends a test notification right away, so your system can ask for permission on the spot. Below it you pick what Waves announces: finished downloads (one notification when the queue finishes by default, one per download with downloads that land together grouped, or none), failed downloads, new releases from the artists you follow and new Waves versions the automatic update check finds.
-- **Run in background.** The window's close button asks whether to keep Waves running or exit, and Settings → Appearance remembers your answer. In the background, downloads, release checks and notifications carry on; the Dock icon on macOS, the tray icon on Windows and Linux, or opening Waves again brings the window back. Quitting from the menu or the tray always exits.
+- **Run in background.** The window's close button asks whether to keep Waves running or exit, and Settings → Appearance remembers your answer. In the background, downloads, release checks and notifications carry on; the tray icon or opening Waves again brings the window back. Quitting from the menu or the tray always exits.
 - **A clean way out.** Settings → Diagnostics offers **Reset all settings** (you stay signed in) and **Reset application**, a factory reset of everything Waves saved on this computer. Both ask first, and neither can touch your music: the reset deletes only from a fixed list of Waves' own files.
 
 <p align="center">
@@ -171,7 +171,7 @@ A rail down the side groups every setting into short sections under Music, Files
 ### 🛡️ Built to be trusted
 
 - Helper binaries are verified before they run: FFmpeg against a published SHA-256, app updates against an Ed25519 signature that fails closed.
-- **Built-in updates, opt-in.** Waves can check for a newer version (off by default; once a day or on every launch) and install it from a small in-app notice (fetch, verify, restart). The check only ever notifies you, and it never sends any of your data. Installed with Homebrew, the update runs `brew upgrade` for you instead.
+- **Built-in updates, opt-in.** Waves can check for a newer version (off by default; once a day or on every launch) and install it from a small in-app notice (fetch, verify, restart). The check only ever notifies you, and it never sends any of your data.
 - **Bug reports that keep your privacy.** The optional diagnostic log scrubs identity information the moment each line is written, so an exported report is safe to post publicly. See [Diagnostics](#diagnostics).
 
 ### ✨ The little things
@@ -188,36 +188,21 @@ A rail down the side groups every setting into short sections under Music, Files
 **You'll need**
 
 - A **paid TIDAL plan** and a one-time sign-in. Waves walks you through the browser sign-in on first launch and reuses the cached token afterward.
-- **macOS 12 Monterey or newer**, on Intel and Apple silicon alike. The regular macOS builds need **macOS 15 Sequoia**; on Monterey through Sonoma, grab the `legacy` build instead (same app, an older bundled Qt). Homebrew and the in-app updater pick the right one for your machine automatically.
-- On Linux, **glibc 2.35 or newer** (Ubuntu 22.04, Debian 12, Fedora 36 or anything newer) on x64, and **glibc 2.39 or newer** (Ubuntu 24.04, Debian 13, Fedora 40 or anything newer) on ARM64.
+- **Windows 10 (1809) or newer** on a 64-bit Intel or AMD PC for the ready-made builds.
 - FFmpeg, for in-app previews and a few conversions (some video and hi-res cases). Waves installs it for you in one click.
 
-**Download** the build for your platform from the [**latest release**](https://github.com/iamprivacy/Waves/releases/latest):
+**Windows (64-bit Intel or AMD, Windows 10 1809 or newer):** download **`waves_windows-x64_setup.exe`** from the [**latest release**](https://github.com/soundtrackgeek/Waves_JT/releases/latest) and run it. It installs for your account only, needs no admin rights, and adds Waves to the Start menu. Uninstall it from Windows Settings → Apps; your settings in `%APPDATA%\Waves` are kept.
 
-| OS                  | Intel / AMD (x64)              | ARM (Apple silicon, etc.)              |
-| ------------------- | ------------------------------ | -------------------------------------- |
-| macOS 15+           | `waves_macos-intel.zip`        | `waves_macos-apple-silicon.zip`        |
-| macOS 12 through 14 | `waves_macos-intel_legacy.zip` | `waves_macos-apple-silicon_legacy.zip` |
-| Windows             | `waves_windows-x64.zip`        | `waves_windows-arm64.zip`              |
-| Linux               | `waves_linux-x64.zip`          | `waves_linux-arm64.zip`                |
+Prefer no installer? `waves_windows-x64.zip` holds the same app: unzip it anywhere and run `Waves.exe`.
 
-Unzip and run: on macOS, drag `waves.app` to Applications (the first launch needs a one-time approval, see below); on Windows and Linux, run `Waves` from the unzipped folder. Every asset ships with a SHA-256 checksum and the release carries a signed `SHA256SUMS` manifest; [Verify a download](#verify-a-download) has the copyable steps.
+**Updates:** Waves can check this repository's releases by itself (Settings, off until you say yes) and install a new version in one click. Every update is checked against this fork's signing key before it is installed.
 
-**macOS, with Homebrew**
+**macOS, Linux and Windows on ARM** are not supported by this fork. Use [the original Waves](https://github.com/iamprivacy/Waves#install) there.
 
-```bash
-brew tap iamprivacy/waves
-brew install --cask waves
-```
-
-Waves then knows it's Homebrew-managed, and the in-app **Update & restart** button runs `brew upgrade` for you.
-
-**Linux, as an AppImage:** take `waves_linux-x64.AppImage` (or `-arm64`) from the release, mark it executable (`chmod +x`) and run it directly: no unzip, no install step. The in-app updater keeps it current in place.
+> [!NOTE]
+> This is a fork of [iamprivacy/Waves](https://github.com/iamprivacy/Waves). It shares its settings folder with the original, and a copy of the original never updates itself to this fork: install this one once with the installer.
 
 ### First launch
-
-> [!IMPORTANT]
-> On macOS, the builds are not yet Apple-notarized, so macOS quarantines a freshly downloaded `waves.app`. On first launch macOS shows a warning with no way to proceed: click **Done**, then go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Waves entry. Confirm once and macOS remembers the choice from then on. (The old right-click → Open shortcut no longer works on macOS 15 Sequoia and later.)
 
 > [!NOTE]
 > On Windows, the builds are not yet code-signed, so the first launch may show a Microsoft Defender SmartScreen prompt ("Windows protected your PC"). Click **More info**, then **Run anyway**. SmartScreen is a reputation check on new, unsigned software, not a malware detection, and it fades on its own as a release builds up clean installs.
@@ -230,7 +215,7 @@ Needs Python 3.12 or 3.13.
 
 ```bash
 # from a clone of this repository
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m venv .venv && .venv\Scripts\activate
 pip install -e ".[gui]"     # the [gui] extra pulls in PySide6 / Qt
 python -m waves.waves_ui
 ```
@@ -245,31 +230,31 @@ Optional, for anyone who wants to check a download before the first launch. Ever
 
 ```
 -----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAcetggrhiqyMN5HsBCi/f2gJL75FVPOYGU/sd4dI5b+0=
+MCowBQYDK2VwAyEAjPsQNcX4XwYt1oPBBxMpZBwcgto02M2JmdPPpMtBnzA=
 -----END PUBLIC KEY-----
 ```
 
-**macOS or Linux**, from a folder holding the zip, `SHA256SUMS` and `SHA256SUMS.sig`. The signature step needs OpenSSL 3. Most current Linux distributions ship it; on macOS the built-in `openssl` is LibreSSL, which cannot check it, so install OpenSSL 3 with `brew install openssl@3` and run the third command with `$(brew --prefix openssl@3)/bin/openssl` in place of `openssl`:
+**Check the hash** in PowerShell, from the folder holding your download and `SHA256SUMS`:
+
+```powershell
+(Get-FileHash .\waves_windows-x64_setup.exe -Algorithm SHA256).Hash.ToLower()
+Select-String -Path SHA256SUMS -Pattern waves_windows-x64_setup.exe
+```
+
+The two hashes must be identical.
+
+**Check the signature** as well in Git Bash (part of Git for Windows, which ships OpenSSL 3), with `SHA256SUMS.sig` in the same folder:
 
 ```bash
-printf '%s\n' '-----BEGIN PUBLIC KEY-----' 'MCowBQYDK2VwAyEAcetggrhiqyMN5HsBCi/f2gJL75FVPOYGU/sd4dI5b+0=' '-----END PUBLIC KEY-----' > waves-release.pem
+printf '%s\n' '-----BEGIN PUBLIC KEY-----' 'MCowBQYDK2VwAyEAjPsQNcX4XwYt1oPBBxMpZBwcgto02M2JmdPPpMtBnzA=' '-----END PUBLIC KEY-----' > waves-release.pem
 base64 --decode < SHA256SUMS.sig > SHA256SUMS.sig.bin
 openssl pkeyutl -verify -pubin -inkey waves-release.pem -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig.bin
 grep -v '^#' SHA256SUMS | tr -d '\r' | shasum -a 256 --ignore-missing -c -
 ```
 
-The third command must print `Signature Verified Successfully` and the last one `<asset>: OK` for the zip you downloaded (on a system without `shasum`, use `sha256sum` in its place). Any other output means the file does not match this release: delete it and download it again.
+The third command must print `Signature Verified Successfully` and the last one `<asset>: OK` for the file you downloaded. Any other output means the file does not match this release: delete it and download it again.
 
-**Windows** (PowerShell), from the same folder, with `waves_windows-x64.zip` replaced by the zip you downloaded:
-
-```powershell
-(Get-FileHash .\waves_windows-x64.zip -Algorithm SHA256).Hash.ToLower()
-Select-String -Path SHA256SUMS -Pattern waves_windows-x64.zip
-```
-
-The two hashes must be identical. To also check the signature on Windows, run the macOS/Linux commands in Git Bash, which ships OpenSSL.
-
-**Waves is open source, so you can check the code for yourself. If reading code isn't your thing, you can upload the zip to [VirusTotal](https://www.virustotal.com) and have it checked before you even extract it. Your privacy and security are important to me. Trust, but verify.**
+**Waves is open source, so you can check the code for yourself. If reading code isn't your thing, you can upload the download to [VirusTotal](https://www.virustotal.com) and have it checked before you run it. Your privacy and security are important to me. Trust, but verify.**
 
 ---
 
@@ -302,7 +287,7 @@ With TIDAL, Waves does what you ask, and while it's open it also keeps the Relea
 - **MusicBrainz** requests go out at most one per second, and their answers are cached locally.
 - **Fill missing artist bios** asks about an artist only when their page or card shows with no bio, and keeps what it finds on your machine: a Wikipedia intro for a month, a Discogs profile for six hours (as Discogs' terms ask). The name is sent only when MusicBrainz has no link from the artist's TIDAL page, and is then matched by the releases both list, never by name alone.
 
-Your credentials and your saved music stay on your machine, and on macOS and Linux the files Waves keeps for itself (your settings, your sign-in, its caches and logs) live in a folder only your account can open, not every account on the machine. The same principle carries into the optional diagnostic log below: nothing leaves your machine unless you export a report yourself.
+Your credentials and your saved music stay on your machine. The same principle carries into the optional diagnostic log below: nothing leaves your machine unless you export a report yourself.
 
 ---
 
@@ -316,7 +301,7 @@ Most apps make a bug report cost you your privacy: either describe the problem b
 - **An optional second layer.** "Also hide titles and searches" also hashes what you searched for and any track, album or artist names in the export, for anyone who'd rather not share that either.
 - **The machine, so slowdowns make sense.** A report names your processor, graphics card, memory and display, and verbose mode adds dropped frames and CPU use. "Also hide my hardware" leaves the machine out.
 
-The log lives at `waves_dev.log`, next to `crash.log`, in the Waves config folder (`~/Library/Application Support/Waves` on macOS, `%APPDATA%\Waves` on Windows, `~/.config/Waves` on Linux). It's plain text, so read it yourself any time you like. **Export report** doesn't send anything anywhere: it writes a separate, timestamped copy of that redacted data into the same folder, and **Show file** opens it in your file manager so you can attach it or send it yourself, wherever you want.
+The log lives at `waves_dev.log`, next to `crash.log`, in the Waves config folder (`%APPDATA%\Waves`). It's plain text, so read it yourself any time you like. **Export report** doesn't send anything anywhere: it writes a separate, timestamped copy of that redacted data into the same folder, and **Show file** opens it in your file manager so you can attach it or send it yourself, wherever you want.
 
 **Logs are never transmitted off your device, unless you do it yourself.**
 
@@ -354,7 +339,7 @@ A copy in your download folder is replaced only when you ask for it again with *
 <summary><strong>Where does Waves keep its settings and logs?</strong></summary>
 <br>
 
-In the Waves config folder: `~/Library/Application Support/Waves` on macOS, `%APPDATA%\Waves` on Windows and `~/.config/Waves` on Linux. On macOS and Linux only your account can open it.
+In the Waves config folder, `%APPDATA%\Waves`.
 
 </details>
 
@@ -433,7 +418,6 @@ Waves is only possible because of a lot of excellent open-source work. All credi
 
 - [**FFmpeg**](https://ffmpeg.org) © the FFmpeg project, the tool itself.
 - The one-click installer downloads (never redistributes) prebuilt static binaries from:
-  - **macOS & Linux** (all architectures): [**ffmpeg.martin-riedl.de**](https://ffmpeg.martin-riedl.de) ([build scripts](https://git.martin-riedl.de/ffmpeg/build-script)), native per-architecture builds; the macOS builds are signed and notarized. Thank you, Martin Riedl.
   - **Windows**: [**BtbN/FFmpeg-Builds**](https://github.com/BtbN/FFmpeg-Builds). Thank you, BtbN.
 
 **Lyrics**

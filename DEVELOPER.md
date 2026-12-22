@@ -38,8 +38,7 @@ in `waves/waves_ui/`. The engine/UI split is a hard seam: engine modules stay
 close to their inherited shape and UI-owned behavior lands in `waves_ui`
 subclasses and helpers, which keeps the engine easy to audit. User-facing
 state lives in its own `Waves` folder, independent of the package name
-(`~/.config/Waves` on Linux, `~/Library/Application Support/Waves` on macOS,
-`%APPDATA%\Waves` on Windows; see `__config_dirname__` in
+(`%APPDATA%\Waves`; see `__config_dirname__` in
 `waves/__init__.py`).
 
 ## Threading model
@@ -103,7 +102,7 @@ album_id)`, look the album up in `self._objs["album"]`, do the work on
 ```bash
 poetry run pytest                     # unit tests, incl. the QML guards
 poetry run python -m waves.waves_ui   # run the app from source
-make gui-waves                        # Nuitka build -> dist/waves.app
+make gui-waves-windows                # Nuitka build -> dist/waves.dist
 ```
 
 Updating a checkout across the package rename (`tidaler/` to `waves/`)? Run

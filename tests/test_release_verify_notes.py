@@ -63,10 +63,10 @@ def test_the_release_footer_puts_the_hash_next_to_each_download():
 
 
 def test_the_workflow_appends_the_footer_after_signing():
-    wf = (ROOT / ".github" / "workflows" / "release-or-test-build.yml").read_text(encoding="utf-8")
-    assert "tools/release_verify_notes.py SHA256SUMS" in wf
+    wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "tools/release_verify_notes.py out/SHA256SUMS" in wf
     assert wf.index("tools/sign_manifest.py") < wf.index("tools/release_verify_notes.py")
-    assert wf.index("tools/release_verify_notes.py") < wf.index("name: Set release notes body")
+    assert wf.index("tools/release_verify_notes.py") < wf.index("name: Publish")
 
 
 @pytest.mark.skipif(not _openssl3(), reason="needs bash and OpenSSL 3 on PATH")

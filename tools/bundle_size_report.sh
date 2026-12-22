@@ -6,22 +6,13 @@
 # build log, local or CI, carries the same table and a size regression is
 # visible by diffing two logs. Plain text, stable sort, sizes in MB.
 #
-# Pass the bundle ROOT, same as trim_qt_bundle.sh:
-#   macOS:    dist/waves.app
-#   Linux:    dist/waves.dist
-#   Windows:  dist/waves.dist
+# Pass the bundle ROOT, dist/waves.dist, same as trim_qt_bundle.sh.
 set -euo pipefail
 
-DIR="${1:-dist/waves.app}"
-[ -e "$DIR" ] || { echo "error: '$DIR' not found; build first (make gui-waves)" >&2; exit 1; }
+DIR="${1:-dist/waves.dist}"
+[ -e "$DIR" ] || { echo "error: '$DIR' not found; build first (make gui-waves-windows)" >&2; exit 1; }
 
-if [ -d "$DIR/Contents/MacOS" ]; then
-  LIBDIR="$DIR/Contents/MacOS"
-elif [ "$(basename "$DIR")" = "MacOS" ]; then
-  LIBDIR="$DIR"
-else
-  LIBDIR="$DIR"
-fi
+LIBDIR="$DIR"
 [ -d "$LIBDIR/PySide6" ] || { echo "error: '$LIBDIR' doesn't look like a Waves bundle (no PySide6/)" >&2; exit 1; }
 
 echo "=== bundle size report: $DIR ==="

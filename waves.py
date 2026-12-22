@@ -9,12 +9,12 @@ stays a normal package, untouched.
 
 This file lives at the repo root, NOT inside the package: as ``waves/waves.py``
 it would shadow the ``waves`` package for its own absolute imports, and Nuitka
-names the build artifacts (``dist/waves.app`` / ``dist/waves.dist``) after this
+names the build artifacts (``dist/waves.dist``) after this
 file's basename, which the Makefile and CI key on, so neither its name nor its
 location may change casually.
 
 From a source checkout, ``python -m waves.waves_ui`` remains the way to run;
-this file exists so ``make gui-waves`` can produce the frozen app.
+this file exists so ``make gui-waves-windows`` can produce the frozen app.
 
 The ``nuitka-project`` directives below are the canonical build recipe. They
 target the QML front-end: the PySide6 plugin pulls
@@ -23,13 +23,6 @@ along as data files so ``app.py`` finds them next to itself at runtime.
 """
 
 # Compilation mode, support OS-specific options
-# nuitka-project-if: {OS} in ("Darwin"):
-#    nuitka-project: --macos-create-app-bundle
-#    nuitka-project: --macos-app-icon={MAIN_DIRECTORY}/waves/ui/icon.icns
-#    nuitka-project: --macos-signed-app-name=com.waves.app
-#    nuitka-project: --macos-app-mode=gui
-# nuitka-project-if: {OS} in ("Linux", "FreeBSD"):
-#    nuitka-project: --linux-icon={MAIN_DIRECTORY}/waves/ui/icon512.png
 # nuitka-project-if: {OS} in ("Windows"):
 #    nuitka-project: --windows-icon-from-ico={MAIN_DIRECTORY}/waves/ui/icon.ico
 #    nuitka-project: --file-description="Waves: saves music from your TIDAL account for offline listening."
