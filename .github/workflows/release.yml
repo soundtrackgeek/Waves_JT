@@ -146,8 +146,21 @@ jobs:
           $built = (Get-Item $exe).VersionInfo.ProductVersion
           if (-not $built.StartsWith($env:VERSION)) { throw "Waves.exe reports $built, expected $env:VERSION" }
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Waves.lnk")) { throw "no Start menu shortcut" }
+          # Another program's OpenSSL on PATH must never end up in Waves, not even
+          # when an update has carried Qt's OpenSSL plugin over from v0.3.0.
+          $tls = "$dir\PySide6\qt-plugins\tls"
+          if (Test-Path "$tls\qopensslbackend.dll") { throw "the build ships Qt's OpenSSL plugin" }
+          if (-not (Test-Path "$tls\qschannelbackend.dll")) { throw "the build has no TLS plugin" }
+          Copy-Item ".venv\Lib\site-packages\PySide6\plugins\tls\qopensslbackend.dll" $tls
+          $foreign = "$env:ProgramFiles\Git\mingw64\bin"
+          if (-not (Test-Path "$foreign\libssl-3-x64.dll")) { throw "no foreign OpenSSL to test against" }
+          $env:PATH = "$foreign;$env:PATH"
           $app = Start-Process $exe -PassThru
           if ($app.WaitForExit(20000)) { throw "Waves exited early with $($app.ExitCode)" }
+          $loaded = @((Get-Process -Id $app.Id).Modules.FileName)
+          if (-not ($loaded -like "*\qschannelbackend.dll")) { throw "Qt never set up TLS, so this check proves nothing" }
+          $outside = $loaded | Where-Object { $_ -notlike "$dir\*" -and $_ -notlike "$env:SystemRoot\*" }
+          if ($outside) { throw "Waves loaded libraries from elsewhere: $outside" }
           $app.Kill($true); $app.WaitForExit()
           Set-Content "$dir\mine.txt" "not part of Waves"
           $gone = Start-Process "$dir\unins000.exe" $silent -Wait -PassThru

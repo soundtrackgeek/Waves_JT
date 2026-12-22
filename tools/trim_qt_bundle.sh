@@ -140,6 +140,10 @@ for pdir in "$LIBDIR/PySide6/qt-plugins/imageformats" "$LIBDIR/PySide6/Qt/plugin
 done
 rm -rf "$LIBDIR/PySide6/qt-plugins/iconengines" "$LIBDIR/PySide6/Qt/plugins/iconengines"
 
+# Qt's OpenSSL backend needs a libssl-3-x64.dll Waves does not ship, and took
+# other programs' copies from PATH. Schannel (kept) is Windows' own TLS.
+rm -f "$LIBDIR/PySide6/qt-plugins/tls/qopensslbackend.dll"
+
 # pycryptodome native modules: the app's ONLY Crypto surface is the updater's
 # Ed25519 verify() (waves_ui/signing.py, raw 32-byte key, no PEM), so of the
 # ~2.6 MB of Crypto .so Nuitka copies, six files cover it, proven by the

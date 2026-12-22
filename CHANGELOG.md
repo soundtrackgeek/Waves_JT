@@ -22,6 +22,12 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.3.1 (2026-12-22)
+
+### 🐛 Fixed
+
+- 🪟 Waves no longer shows "Entry Point Not Found" messages at launch on PCs where other programs have installed their own OpenSSL files.
+
 ## 🗂️ v0.3.0 (2026-12-22)
 
 ### ✨ Added

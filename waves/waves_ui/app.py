@@ -866,7 +866,28 @@ def _claim_instance(app: QGuiApplication, owns_app: bool) -> tuple[bool, single_
     return server is None, server
 
 
+def _ignore_dlls_on_path() -> None:
+    """Windows only: load libraries from Waves' own folder and Windows, never PATH.
+
+    Qt's OpenSSL plugin asks for ``libssl-3-x64.dll`` by bare name. Waves does
+    not ship that file, so Windows took it from whichever program on PATH had
+    one, and two programs' mismatched halves put "Entry Point Not Found"
+    dialogs on screen at launch. The build no longer ships the plugin, but an
+    in-app update can carry the old copy over, so the search is closed here
+    too. Qt then uses Schannel, Windows' own TLS."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+
+    load_library_search_default_dirs = 0x1000
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    if not kernel32.SetDefaultDllDirectories(load_library_search_default_dirs):
+        logging.getLogger(__name__).debug("could not restrict the DLL search: %s", ctypes.get_last_error())
+
+
 def waves_activate(tidal: Tidal | None = None) -> int:
+    # Before Qt loads any plugin.
+    _ignore_dlls_on_path()
     _tune_interpreter_for_gui()
     _install_crash_diagnostics()
     # The freeze watchdog's stuck-event-loop tracebacks belong in the same

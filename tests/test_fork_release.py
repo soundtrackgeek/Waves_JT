@@ -3,7 +3,10 @@ installer and the checks that run before a build."""
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -93,3 +96,27 @@ def test_only_the_matching_signing_key_is_accepted(tmp_path):
     assert preflight.key_matches(private, tmp_path)
     assert not preflight.key_matches(signing.keygen()[1], tmp_path)
     assert not preflight.key_matches("not a key", tmp_path)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows DLL search")
+def test_a_library_on_path_is_never_loaded(tmp_path):
+    """In a process of its own: the setting cannot be undone."""
+    import _ctypes
+
+    (tmp_path / "waves_foreign.dll").write_bytes(Path(_ctypes.__file__).read_bytes())
+    probe = (
+        "import ctypes\n"
+        "load = ctypes.WinDLL('kernel32').LoadLibraryW\n"
+        "load.restype = ctypes.c_void_p\n"
+        "from waves.waves_ui.app import _ignore_dlls_on_path\n"
+        "{}\n"
+        "print(bool(load('waves_foreign.dll')))\n"
+    )
+    env = {**os.environ, "PATH": f"{tmp_path};{os.environ['PATH']}"}
+
+    def loads(call: str) -> str:
+        out = subprocess.run([sys.executable, "-c", probe.format(call)], env=env, capture_output=True, text=True)
+        return out.stdout.strip()
+
+    assert loads("") == "True", "the probe library must load without the guard"
+    assert loads("_ignore_dlls_on_path()") == "False"
