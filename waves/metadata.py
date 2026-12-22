@@ -1,4 +1,5 @@
 import pathlib
+import re
 
 import mutagen
 import mutagen.mp3  # not pulled in by the package: the mp3 arm below relies on it
@@ -11,11 +12,13 @@ from mutagen.id3 import (
     TCOM,
     TCON,
     TCOP,
+    TDOR,
     TDRC,
     TIT2,
     TKEY,
     TPE1,
     TPE2,
+    TPOS,
     TRCK,
     TSRC,
     TXXX,
@@ -54,6 +57,29 @@ def _replay_gain_tags(album_gain, album_peak, track_gain, track_peak):
             continue
         text = f"{value:.2f} dB" if kind.endswith("GAIN") else str(value)
         yield f"REPLAYGAIN_{kind}", text
+
+
+_LRC_LINE = re.compile(r"((?:\[\d+:\d+(?:[.:]\d+)?\])+)(.*)")
+_LRC_TIME = re.compile(r"\[(\d+):(\d+)(?:[.:](\d+))?\]")
+
+
+def _lrc_lines(lyrics: str) -> list[tuple[str, int]]:
+    """Timed lyrics as the (text, milliseconds) pairs an ID3 SYLT frame holds.
+    One line of LRC may carry several times (a repeated chorus)."""
+    lines: list[tuple[str, int]] = []
+    for line in lyrics.splitlines():
+        match = _LRC_LINE.match(line.strip())
+        if match is None:
+            continue
+        for minutes, seconds, fraction in _LRC_TIME.findall(match[1]):
+            millis = int((fraction or "0").ljust(3, "0")[:3])
+            lines.append((match[2].strip(), (int(minutes) * 60 + int(seconds)) * 1000 + millis))
+    return sorted(lines, key=lambda pair: pair[1])
+
+
+def _number_of(number: int, total: int) -> str:
+    """An ID3 "3/12". A total of 0 is unknown and left out (see set_flac)."""
+    return f"{number}/{total}" if total > 0 else str(number)
 
 
 class MetadataUnreadable(Exception):
@@ -489,24 +515,28 @@ class Metadata:
         self.m.tags.add(TPE2(encoding=3, text=self.albumartist))  # TPE2 is the album artist
         self.m.tags.add(TPE1(encoding=3, text=self.artists))
         self.m.tags.add(TCOP(encoding=3, text=self.copy_right))
-        self.m.tags.add(TRCK(encoding=3, text=str(self.tracknumber)))
+        self.m.tags.add(TRCK(encoding=3, text=_number_of(self.tracknumber, self.totaltrack)))
+        self.m.tags.add(TPOS(encoding=3, text=_number_of(self.discnumber, self.totaldisc)))
         self.m.tags.add(TDRC(encoding=3, text=self.date))
+        self.m.tags.add(TDOR(encoding=3, text=self.date))
         self.m.tags.add(TCOM(encoding=3, text=self.composer))
         self.m.tags.add(TSRC(encoding=3, text=self.isrc))
-        if self.lyrics:
-            # SYLT is a list of (text, timestamp) pairs; handed a plain string
-            # mutagen raises while rendering, which would abort the whole save.
-            self.m.tags.add(SYLT(encoding=3, desc="text", text=[(self.lyrics, 0)]))
-        self.m.tags.add(USLT(encoding=3, desc="text", text=self.lyrics_unsynced))
+        # Most players read USLT alone, so it gets the best text there is, like
+        # the FLAC's LYRICS. SYLT is the ID3 form of the timed lines (format 2:
+        # milliseconds, type 1: lyrics), for the players that follow along.
+        lines = _lrc_lines(self.lyrics)
+        if lines:
+            self.m.tags.add(SYLT(encoding=3, lang="und", format=2, type=1, desc="text", text=lines))
+        self.m.tags.add(USLT(encoding=3, lang="und", desc="text", text=self._primary_lyrics()))
+        self.m.tags.add(TXXX(encoding=3, desc="UNSYNCEDLYRICS", text=self.lyrics_unsynced))
         # A URL frame has one field, "url", and mutagen silently discards every
         # other keyword: WOAS(text=...) wrote an empty URL and dropped its value.
-        self.m.tags.add(WOAS(url=self.url_share))
+        if self.url_share:
+            self.m.tags.add(WOAS(url=self.url_share))
         self.m.tags.add(TXXX(encoding=3, desc=self.target_upc["MP3"], text=self.upc))
         self.m.tags.add(TBPM(encoding=3, text=str(self.bpm if self.bpm > 0 else "")))
         self.m.tags.add(TKEY(encoding=3, text=self.initial_key))
         self.m.tags.add(TXXX(encoding=3, desc="MusicBrainz Album Type", text=self.release_type))
-        # Only when there is one: an ID3 frame is not a value cleanup_tags can
-        # read as empty, so an unset genre would land as a blank TCON.
         if self.genre:
             self.m.tags.add(TCON(encoding=3, text=self.genre))
         self.m.tags.add(TXXX(encoding=3, desc="ITUNESADVISORY", text="1" if self.explicit else "0"))
@@ -600,6 +630,9 @@ class Metadata:
         # as-is, mutagen rendered it as a bare atom with no data child.
         if isinstance(value, list):
             return all(isinstance(item, str | bytes) and not item for item in value)
+        # An ID3 frame keeps its text inside: a string (lyrics) or a list.
+        if isinstance(value, id3.Frame) and hasattr(value, "text"):
+            return not value.text or (isinstance(value.text, list) and not any(str(item) for item in value.text))
         return False
 
     def cleanup_tags(self):

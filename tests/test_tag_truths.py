@@ -264,7 +264,7 @@ def test_the_mp3_share_url_frame_carries_a_url(tmp_path):
 def test_synced_lyrics_do_not_abort_the_mp3_save(tmp_path):
     tags = _mp3_tags(tmp_path, lyrics="[00:12.00]a line")
     frame = tags.getall("SYLT")[0]
-    assert frame.text == [("[00:12.00]a line", 0)]
+    assert frame.text == [("a line", 12000)]
     frame._writeData()  # the old plain-string shape raised here, killing the save
 
 

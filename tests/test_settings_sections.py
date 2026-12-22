@@ -43,6 +43,7 @@ _KEYS = {
     "downloads": [
         "download_base_path",
         "quality_audio",
+        "convert_mp3",
         "quality_video",
         "download_dolby_atmos",
         "skip_existing",

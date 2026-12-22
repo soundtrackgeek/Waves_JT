@@ -25,6 +25,7 @@ from uuid import uuid4
 
 import certifi
 import m3u8
+import mutagen
 import requests
 from ffmpeg import FFmpeg, FFmpegError
 from mutagen import MutagenError
@@ -250,6 +251,14 @@ def _tidal_refuses_asset(error: HTTPError) -> str | None:
     if isinstance(sub_status, int) and _TIDAL_SUBSTATUS_AUTH_MIN <= sub_status <= _TIDAL_SUBSTATUS_AUTH_MAX:
         return None
     return message or f"HTTP {status}"
+
+
+def mp3_sample_rate(rate: int) -> int:
+    """The sample rate a track of ``rate`` gets as an MP3: its own up to
+    48 kHz, else 44.1 or 48 kHz, whichever divides it evenly."""
+    if rate <= 48000:
+        return rate
+    return 44100 if rate % 44100 == 0 else 48000
 
 
 class UntaggableFile(OSError):
@@ -814,12 +823,15 @@ class Download:
         # extraction / video convert were requested. Surfaced via _warn_if_ffmpeg_missing.
         self.ffmpeg_missing = not self.settings.data.path_binary_ffmpeg
 
-        if self.ffmpeg_missing and (self.settings.data.video_convert_mp4 or self.settings.data.extract_flac):
+        if self.ffmpeg_missing and (
+            self.settings.data.video_convert_mp4 or self.settings.data.extract_flac or self._mp3_on()
+        ):
+            self.settings.data.convert_mp3 = False
             self.settings.data.video_convert_mp4 = False
             self.settings.data.extract_flac = False
 
             self.fn_logger.error(
-                "FFmpeg not found (not set and not on $PATH). FLAC extraction, video conversion, and MP4/M4A "
+                "FFmpeg not found (not set and not on $PATH). MP3 and video conversion, FLAC extraction, and MP4/M4A "
                 "duration repair are disabled; files may play but can report 0:00 in strict players. Install "
                 "FFmpeg from Settings, or set `path_binary_ffmpeg` (or have ffmpeg on the $PATH)."
             )
@@ -2558,6 +2570,8 @@ class Download:
             metadata_tags=metadata_tags,
             is_video=isinstance(media, Video),
         )
+        if isinstance(media, Track) and self._mp3_on() and not self._fetches_atmos(media):
+            file_extension_dummy = AudioExtensionsValid.MP3
 
         def build(
             tidy: bool, replacement: str = "", mapping: dict[str, str] | None = None, legacy_artist: bool = False
@@ -2940,6 +2954,25 @@ class Download:
         stereo tier chosen on one item fetches that item in stereo."""
         return bool(self.settings.data.download_dolby_atmos)
 
+    def _fetches_atmos(self, media: Track) -> bool:
+        """Whether this track is fetched through the Atmos session.
+
+        That session serves two cases: the user asked for Atmos and the track
+        has it, or the track has NOTHING ELSE (TIDAL lists the Atmos version as
+        its own id with no stereo stream, so the normal session has no stream
+        to offer). The second clause is what downloads an Atmos-only track when
+        the setting is off, instead of skipping it and leaving a hole in the
+        album."""
+        modes = getattr(media, "audio_modes", None) or []
+        has_atmos = AudioMode.dolby_atmos.value in modes
+        atmos_only = bool(modes) and all(mode == AudioMode.dolby_atmos.value for mode in modes)
+        return has_atmos and (self._atmos_preferred() or atmos_only)
+
+    def _mp3_on(self) -> bool:
+        """The "Convert to MP3" setting, read strictly: it changes what every
+        file is, so only a real True counts."""
+        return getattr(self.settings.data, "convert_mp3", False) is True
+
     def _get_track_stream_info(self, media: Track) -> TrackStreamInfo:
         """
         Gets stream info for a Track, handling Atmos/Normal session switching.
@@ -2952,16 +2985,7 @@ class Download:
                             FLAC extraction flag, and media stream object.
                             Returns TrackStreamInfo with None/empty values if fails.
         """
-        # The Atmos session serves two cases: the user asked for Atmos and the
-        # track has it, or the track has NOTHING ELSE (TIDAL lists the Atmos
-        # version as its own id with no stereo stream, so the normal session
-        # has no stream to offer). The second clause is what downloads an
-        # Atmos-only track when the setting is off, instead of skipping it and
-        # leaving a hole in the album.
-        modes = getattr(media, "audio_modes", None) or []
-        has_atmos = AudioMode.dolby_atmos.value in modes
-        atmos_only = bool(modes) and all(mode == AudioMode.dolby_atmos.value for mode in modes)
-        want_atmos = has_atmos and (self._atmos_preferred() or atmos_only)
+        want_atmos = self._fetches_atmos(media)
 
         if want_atmos:
             if not self.tidal.switch_to_atmos_session():
@@ -2995,6 +3019,13 @@ class Download:
         ):
             file_extension = AudioExtensions.FLAC
             requires_flac_extraction = True
+
+        # The MP3 is made straight from the stream, so nothing is extracted
+        # first. Asked of the stream itself: Atmos has no MP3 form, and a track
+        # that was meant to be Atmos but came in stereo converts like any other.
+        if self._mp3_on() and str(getattr(media_stream, "audio_mode", "") or "") != AudioMode.dolby_atmos.value:
+            file_extension = AudioExtensionsValid.MP3
+            requires_flac_extraction = False
 
         return TrackStreamInfo(
             stream_manifest=stream_manifest,
@@ -3067,7 +3098,11 @@ class Download:
         library) was squeezed into the last quarter. The weights are rough
         step costs; a step predicted here but skipped at runtime just passes
         its share through instantly, which is invisible."""
-        will_convert = isinstance(media, Video) and self.settings.data.video_convert_mp4
+        will_convert = (
+            self.settings.data.video_convert_mp4
+            if isinstance(media, Video)
+            else path_media_dst.suffix == AudioExtensionsValid.MP3
+        )
         will_extract = isinstance(media, Track) and self.settings.data.extract_flac and do_flac_extract
         will_downsample = (
             isinstance(media, Track)
@@ -3223,6 +3258,15 @@ class Download:
             if isinstance(media, Video) and self.settings.data.video_convert_mp4:
                 tmp_path_file = self._video_convert(tmp_path_file)
 
+            # Convert to MP3. The destination's suffix answers, not the setting,
+            # so a switch flipped mid-download cannot put FLAC in an .mp3 file.
+            # The steps below then have nothing to do: they are for FLAC and M4A.
+            to_mp3: bool = isinstance(media, Track) and path_media_dst.suffix == AudioExtensionsValid.MP3
+            if to_mp3:
+                tmp_path_file = self._convert_mp3(tmp_path_file)
+                if self._stop_requested(event_stop):
+                    return False, path_media_dst
+
             self._note_stage(media, cum["convert"])
 
             # Extract FLAC from MP4 container using ffmpeg
@@ -3246,7 +3290,7 @@ class Download:
                 and tmp_path_file.suffix == AudioExtensions.FLAC
             ):
                 tmp_path_file = self._downsample_audio(tmp_path_file)
-            elif isinstance(media, Track) and self.settings.data.downsample_enabled:
+            elif isinstance(media, Track) and self.settings.data.downsample_enabled and not to_mp3:
                 # Downsampling works on FLAC only, which needs Extract FLAC: say
                 # so rather than landing a hi-res .m4a with no word about it.
                 self.fn_logger.info("Downsample skipped: it needs Extract FLAC, which is off.")
@@ -5442,6 +5486,41 @@ class Download:
         self.fn_logger.debug(f"Video conversion complete: {log_content(path_file_out.name)}")
 
         return path_file_out
+
+    def _convert_mp3(self, path_file: pathlib.Path) -> pathlib.Path:
+        """Encode a downloaded track as a 320 kbps MP3 using ffmpeg.
+
+        Works on the raw stream in the temp folder, before tagging: the tags
+        and the cover are then written into the MP3 itself, and the FLAC or AAC
+        it came from is thrown away with the temp folder, never having been in
+        the library. A failed encode raises, so the track counts as failed
+        instead of landing in a format the user did not ask for.
+
+        Args:
+            path_file (pathlib.Path): The downloaded temp file, FLAC or MP4.
+
+        Returns:
+            pathlib.Path: Path to the MP3 file.
+        """
+        path_out: pathlib.Path = path_file.with_suffix(AudioExtensionsValid.MP3)
+        options: dict = {"b:a": "320k", "map_metadata": "-1"}
+        rate: int = int(getattr(getattr(mutagen.File(path_file), "info", None), "sample_rate", 0) or 0)
+
+        # MP3 stops at 48 kHz. A hi-res rate goes to the one of its own family,
+        # which divides evenly, not to whichever is numerically closer.
+        if mp3_sample_rate(rate) != rate:
+            options["ar"] = mp3_sample_rate(rate)
+
+        (
+            FFmpeg(executable=self.settings.data.path_binary_ffmpeg)
+            .option("y")
+            .option("hide_banner")
+            .option("nostdin")
+            .input(url=path_file)
+            .output(path_out, options, map="0:a:0", acodec="libmp3lame", loglevel="error")
+        ).execute()
+
+        return path_out
 
     def _extract_flac(self, path_media_src: pathlib.Path, event_stop: Event | None = None) -> pathlib.Path:
         """Extract FLAC audio from a media file using ffmpeg.

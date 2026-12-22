@@ -75,7 +75,7 @@ from waves.constants import (
     MetadataTargetUPC,
     QualityVideo,
 )
-from waves.download import COLLECTION_GAUGE, SEGMENT_GAUGE, Download
+from waves.download import COLLECTION_GAUGE, SEGMENT_GAUGE, Download, mp3_sample_rate
 from waves.download_slots import FINISH_GAUGE, STREAM_GAUGE, STREAM_SLOTS
 from waves.follows import FollowStore
 from waves.genres import GenreLookup
@@ -536,6 +536,7 @@ _FLAG_FIELDS = [
     "lyrics_prefer_lrclib",
     "lyrics_use_lavender",
     "download_delay",
+    "convert_mp3",
     "extract_flac",
     "metadata_cover_embed",
     "cover_album_file",
@@ -1032,7 +1033,7 @@ def _shipped_default(key: str):
 
 _ENUM_BY_FIELD = dict(_CHOICE_FIELDS)
 # Flags that do nothing without FFmpeg, grayed out on the page when it's absent.
-_FFMPEG_DEPENDENT = {"video_convert_mp4", "extract_flac"}
+_FFMPEG_DEPENDENT = {"video_convert_mp4", "extract_flac", "convert_mp3"}
 
 # ---- Path-template helper data (Files & Naming) ----------------------------
 # Every template token, grouped for the "Want to know more?" reference table.
@@ -1221,6 +1222,7 @@ _FIELD_LABELS = {
     # Downloads
     "download_base_path": "Download folder",
     "quality_audio": "Audio quality",
+    "convert_mp3": "Convert to MP3 (320 kbps)",
     "quality_video": "Video quality",
     "downloads_concurrent_max": "Concurrent track downloads",
     "downloads_finishing_max": "Tracks finishing in the background",
@@ -1454,6 +1456,18 @@ def _stream_quality(info) -> dict:
     def _val(x):
         return getattr(x, "value", x)  # a Quality / AudioMode enum to its str value
 
+    if getattr(info, "file_extension", "") == ".mp3":
+        # What is saved is the 320 kbps MP3, so that is what the row and the
+        # record say; what TIDAL served stays in fetched_tier.
+        fetched = _val(getattr(stream, "audio_quality", None))
+        return {
+            "tier": "HIGH" if quality_rank(fetched) > quality_rank("HIGH") else fetched,
+            "fetched_tier": fetched,
+            "audio_mode": _val(getattr(stream, "audio_mode", None)),
+            "bit_depth": None,
+            "sample_rate": mp3_sample_rate(int(getattr(stream, "sample_rate", 0) or 0)) or None,
+            "codecs": "mp3",
+        }
     return {
         "tier": _val(getattr(stream, "audio_quality", None)),
         "audio_mode": _val(getattr(stream, "audio_mode", None)),
@@ -1698,6 +1712,18 @@ def _copy_is_current(rec, target_rank: int, wants_atmos: bool, ceiling_rank: int
         return True
     requested = (rec or {}).get("requested_rank")
     requested = int(requested) if requested is not None else -1
+    # A 320 kbps MP3 ranks below any lossless target for good, so the tier says
+    # nothing about it. Made from a lossless ask it is as good as it gets, and
+    # so is one found in place (requested -1): only "Convert to MP3" ever looks
+    # for an .mp3. One made from a lower ask is upgraded like any other copy,
+    # and one TIDAL shortchanged (degraded_tries) is retried like any other.
+    if (
+        str((rec or {}).get("codecs") or "").lower() == "mp3"
+        and rank >= quality_rank("HIGH")
+        and not (rec or {}).get("degraded_tries")
+        and (requested < 0 or requested >= min(target, quality_rank("LOSSLESS")))
+    ):
+        return True
     stored_ceiling = (rec or {}).get("ceiling_rank")
     stored_ceiling = int(stored_ceiling) if stored_ceiling is not None else -1
     if rank < stored_ceiling:
@@ -5047,7 +5073,7 @@ class WavesBridge(LibraryMixin, FlacCheckMixin, ReleasesMixin, QObject):
         # any Download init can disable them in-memory when ffmpeg is absent; we
         # restore these once ffmpeg gets installed (see _restore_ffmpeg_flags).
         self._ffmpeg_flag_prefs = {
-            k: bool(getattr(self.settings.data, k, False)) for k in ("video_convert_mp4", "extract_flac")
+            k: bool(getattr(self.settings.data, k, False)) for k in _FFMPEG_DEPENDENT
         }
         # The user's *explicit* ffmpeg override, snapshotted from disk here,
         # before login can trigger an in-memory injection into path_binary_ffmpeg
@@ -11319,7 +11345,8 @@ class WavesBridge(LibraryMixin, FlacCheckMixin, ReleasesMixin, QObject):
             # the setting had just asked for. It also logged the untrue line
             # below on every ordinary download below the ceiling.
             requested_rank = int(quality.get("requested_rank", -1))
-            degraded = ceiling >= 0 and 0 <= delivered < ceiling and delivered < requested_rank
+            served = quality_rank(str(quality.get("fetched_tier") or tier or "").upper() or None)
+            degraded = ceiling >= 0 and 0 <= served < ceiling and served < requested_rank
             if quality.get("adopted"):
                 # A file the engine found on disk, at the tier read off it.
                 # Only where the store has no row for it: a twin occurrence
@@ -20518,6 +20545,9 @@ class WavesBridge(LibraryMixin, FlacCheckMixin, ReleasesMixin, QObject):
                 f["child_value"] = bool(getattr(d, "lyrics_file_synced_only", False))
                 f["child_label"] = "Only timed lyrics (no .txt)"
                 f["child_help"] = self._help_for("lyrics_file_synced_only")
+            if key == "convert_mp3":
+                # A row under the quality it converts from, not a fourth tile.
+                f["rowToggle"] = True
             if key == "metadata_genre":
                 # A row with its switch on the right, in the band of tag-field
                 # rows (UPC, initial key), never a tenth tile: the switch grid
@@ -20627,6 +20657,7 @@ class WavesBridge(LibraryMixin, FlacCheckMixin, ReleasesMixin, QObject):
                 "fields": [
                     "download_base_path",
                     "quality_audio",
+                    "convert_mp3",
                     "quality_video",
                     "download_dolby_atmos",
                     "skip_existing",

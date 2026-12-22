@@ -4087,6 +4087,9 @@ Item {
                                                 onEdited: function(t){ page.setv(modelData.key, t) }
                                             }
                                             SToggle {
+                                                // Grayed and inert while the FFmpeg it needs is missing, like a tile.
+                                                enabled: !(modelData.requires_ffmpeg === true && page.ff.stateKey === "missing")
+                                                opacity: enabled ? 1 : 0.4
                                                 visible: modelData.rowToggle === true; Layout.alignment: Qt.AlignVCenter
                                                 checked: modelData.rowToggle === true && page.val(modelData) === true
                                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.setv(modelData.key, !(page.val(modelData) === true)) }

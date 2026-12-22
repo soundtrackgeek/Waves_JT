@@ -139,6 +139,9 @@ class Settings:
     # Name of the saved cover file, without the extension (Waves adds .jpg).
     # "folder" suits Windows Explorer and players that look for folder.jpg.
     cover_file_name: str = "cover"
+    # Every stereo track is saved as a 320 kbps MP3 instead of the FLAC or M4A
+    # TIDAL delivers (Download._convert_mp3). Dolby Atmos keeps its own file.
+    convert_mp3: bool = False
     extract_flac: bool = True
     downsample_enabled: bool = False
     downsample_target: DownsampleTarget = DownsampleTarget.BIT16_48
@@ -291,6 +294,10 @@ class HelpSettings:
     cover_file_name: str = (
         "Name of the saved cover file. Waves adds .jpg, and drops letters a file name cannot hold. "
         "Use 'folder' for Windows Explorer and players that look for folder.jpg."
+    )
+    convert_mp3: str = (
+        "Turns each new download into a 320 kbps MP3 with the same tags and cover, and keeps only the MP3. "
+        "Best with Lossless above. Dolby Atmos tracks stay as they are. Uses FFmpeg."
     )
     extract_flac: str = "Extract FLAC audio tracks from MP4 containers and save them as `*.flac` (uses FFmpeg)."
     downsample_enabled: str = "Lowers hi-res FLAC toward the downsample target, never upsampling, for smaller files."

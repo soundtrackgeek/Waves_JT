@@ -22,6 +22,12 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.4.0 (2026-12-22)
+
+### ✨ Added
+
+- 🎵 **Convert to MP3** (Settings → Downloads, off by default) turns every new download into a 320 kbps MP3 with the same tags, cover and lyrics, and keeps only the MP3. It works on whatever TIDAL sends, FLAC or M4A. Dolby Atmos tracks stay as they are.
+
 ## 🗂️ v0.3.2 (2026-12-22)
 
 ### 🐛 Fixed
