@@ -108,13 +108,39 @@ jobs:
       - uses: actions/checkout@v4
       - name: Set up the environment
         uses: ./.github/actions/setup-poetry-env
+      # Compiled C files from earlier builds: compiling them all is half of a
+      # release. Each is looked up by its complete source, options and compiler,
+      # so changed code is always compiled again. GitHub deletes a cache that
+      # was not used for 7 days; the next build is then a full one.
+      - name: Restore the compiled files of earlier builds
+        id: compiled
+        uses: actions/cache/restore@v6
+        with:
+          path: .clcache
+          key: clcache-${{ hashFiles('poetry.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            clcache-${{ hashFiles('poetry.lock') }}-
+            clcache-
       - name: Build the app
+        env:
+          NUITKA_CACHE_DIR_CLCACHE: .clcache
         run: |
+          # Nuitka never trims this folder on a fresh machine, so start over
+          # when old files have piled up.
+          mkdir -p .clcache
+          if [ "$(du -sm .clcache | cut -f1)" -gt 1500 ]; then rm -rf .clcache; fi
           for try in 1 2 3; do command -v make && break; choco install make -y; sleep 15; done
           command -v make
           source $VENV
           poetry run make gui-waves-windows
           mv dist/waves.dist dist/Waves
+          du -sh .clcache
+      - name: Keep the compiled files for the next build
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: .clcache
+          key: ${{ steps.compiled.outputs.cache-primary-key }}
       - name: Package the zip the in-app updater installs
         working-directory: dist
         run: python -c "import shutil; shutil.make_archive('waves_windows-x64', 'zip', '.', 'Waves')"

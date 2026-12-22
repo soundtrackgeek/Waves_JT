@@ -57,6 +57,8 @@ gh release view vX.Y.Z -R soundtrackgeek/Waves_JT --json isDraft,assets --jq '.i
 
 `isDraft` must be `false` and all four files must be listed.
 
+The build keeps its compiled C files in the GitHub Actions cache (`clcache-…`), so only changed files are compiled again. The first build after 7 days without one is a full build and takes longer. Deleting the cache is always safe.
+
 ### If a release fails
 
 - Read the failure with `gh run view <run-id> -R soundtrackgeek/Waves_JT --log-failed`.
