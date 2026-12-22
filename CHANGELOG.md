@@ -22,6 +22,14 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.6.0 (2026-12-22)
+
+### 🔧 Changed
+
+- 👥 Several artists are now written the same way everywhere: "Artist 1 & Artist 2", or "Artist 1, Artist 2 & Artist 3", in folder names, file names and the artist and album-artist tags. Files you already have are not changed.
+- ⚙️ The **Artist separator** and **Album-artist separator** settings now also apply to the tags, and their default is " & ". If one of yours was still on the old default (", "), it is switched to " & " once.
+- 🏷️ Each artist's name is also kept on its own in the ARTISTS and ALBUMARTISTS tags, for players that link every artist.
+
 ## 🗂️ v0.5.2 (2026-12-22)
 
 ### ✨ Added

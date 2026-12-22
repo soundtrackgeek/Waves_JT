@@ -37,7 +37,7 @@ def test_em_dash_becomes_plain_punctuation():
 
 
 def test_delimiter_help_advertises_the_real_default():
-    real_default = ", "
+    real_default = " & "
     help_text = _help_for(HelpSettings().filename_delimiter_artist)
     assert f"'{real_default}'" in help_text, help_text
 

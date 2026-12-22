@@ -186,8 +186,13 @@ class Settings:
     window_y: int = 50
     window_w: int = 1200
     window_h: int = 800
-    filename_delimiter_artist: str = ", "
-    filename_delimiter_album_artist: str = ", "
+    # Used in folder names, file names and the artist tags alike (see
+    # helper.tidal.join_artists).
+    filename_delimiter_artist: str = " & "
+    filename_delimiter_album_artist: str = " & "
+    # One-shot marker: the default was ", " and an untouched one is upgraded
+    # (see config._migrate_settings).
+    artist_separator_migrated: bool = False
     # What to write where a character a filesystem rejects (/, :, ?, ...) is
     # removed from a name. "" (the default) removes it and tidies the spacing.
     # Applies to future downloads only: the engine keeps writing into folders
@@ -332,8 +337,8 @@ class HelpSettings:
     window_y: str = "Y-Coordinate of saved window location."
     window_w: str = "Width of saved window size."
     window_h: str = "Height of saved window size."
-    filename_delimiter_artist: str = "Filename delimiter for multiple artists. Default: ', '"
-    filename_delimiter_album_artist: str = "Filename delimiter for multiple album artists. Default: ', '"
+    filename_delimiter_artist: str = "Joins several artists in names and tags. ' & ' gives 'A, B & C'. Default: ' & '"
+    filename_delimiter_album_artist: str = "Joins several album artists in names and tags. ' & ' gives 'A, B & C'. Default: ' & '"
     filename_illegal_replacement: str = (
         "Written where an illegal character (/ : ? *) is removed. Empty gives "
         "'ACDC', '-' gives 'AC-DC'. New downloads only."

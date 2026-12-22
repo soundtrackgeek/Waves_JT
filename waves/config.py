@@ -256,6 +256,15 @@ def _migrate_settings(data: ModelSettings) -> bool:
         data.format_playlist_folder_migrated = True
         changed = True
 
+    # The artist separators' default became " & ", and an untouched install
+    # stores the old one. Anything else is the user's own choice and stands.
+    if not data.artist_separator_migrated:
+        for key in ("filename_delimiter_artist", "filename_delimiter_album_artist"):
+            if getattr(data, key) == ", ":
+                setattr(data, key, getattr(ModelSettings(), key))
+        data.artist_separator_migrated = True
+        changed = True
+
     # The two rate-limit fields sat in Advanced while nothing read them, and
     # they asked a different question then ("albums to process"), so a value on
     # disk is a guess about something else that never took effect. Now that

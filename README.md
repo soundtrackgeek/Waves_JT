@@ -143,6 +143,7 @@ Your favorite albums, tracks, artists, videos, playlists and mixes, sortable and
 - Names are fitted to what your system allows, without mangling Japanese, Cyrillic or emoji titles.
 - **Primary artist only in file names** (Settings → Files & Naming, off by default) names each file after the song's first artist instead of all of them. Folders stay as they are.
 - **Primary album artist in tags** (on by default) writes only the primary artist to the album-artist tag, so Plex won't split multi-artist albums. ReplayGain tags are written by default too, so supporting players level volume without touching the audio.
+- Several artists read `Artist 1 & Artist 2`, or `Artist 1, Artist 2 & Artist 3`, in folder names, file names and the artist and album-artist tags. Change the ` & ` with the two separators in Settings → Files & Naming. Each name is also written on its own to the `ARTISTS` and `ALBUMARTISTS` tags.
 - The **Publisher** tag holds the record label, read from TIDAL's copyright line.
 - **Genre from MusicBrainz** (off by default) writes every genre [MusicBrainz](https://musicbrainz.org) lists for the release into the files a download creates, joined by the **Genre separator** (`; ` by default). For a release it does not list yet, **Artist genres for unlisted releases** (on by default) uses the artist's. Files already in your library are never retagged.
 - **Cover file name** (Settings → Tags & Artwork, `cover` by default) names the cover saved beside the tracks, such as `folder` for Windows Explorer; Waves adds the `.jpg`.

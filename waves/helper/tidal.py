@@ -15,6 +15,21 @@ from waves.helper.exceptions import MediaUnknown
 logger = logging.getLogger(__name__)
 
 
+# Separators that read as a word: they belong before the last name only.
+_CONJUNCTIONS = frozenset({"&", "+", "and", "og"})
+
+
+def join_artists(names: list[str], delimiter: str = ", ") -> str:
+    """Several artist names as one text, the same in names and tags.
+
+    A separator that is a word (" & ") stands before the last name and commas
+    before that: "A & B", "A, B & C". Any other goes between all of them.
+    """
+    if len(names) > 2 and delimiter.strip().lower() in _CONJUNCTIONS:
+        return ", ".join(names[:-1]) + delimiter + names[-1]
+    return delimiter.join(names)
+
+
 def name_builder_artist(media: Track | Video | Album, delimiter: str = ", ") -> str:
     """Builds a string of artist names for a track, video, or album.
 
@@ -27,7 +42,7 @@ def name_builder_artist(media: Track | Video | Album, delimiter: str = ", ") -> 
     Returns:
         str: A delimited string of artist names.
     """
-    return delimiter.join(artist.name for artist in media.artists)
+    return join_artists([artist.name for artist in media.artists], delimiter)
 
 
 def get_album_artist_objects(media: Track | Album) -> [Artist]:
@@ -92,7 +107,7 @@ def name_builder_album_artist(media: Track | Album, first_only: bool = False, de
         # must not fail the whole download with an IndexError.
         return album_artists[0] if album_artists else ""
 
-    return delimiter.join(album_artists)
+    return join_artists(album_artists, delimiter)
 
 
 def name_builder_title(media: Track | Video | Mix | Playlist | Album | Video) -> str:

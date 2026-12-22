@@ -453,6 +453,22 @@ def _numbered(value: str) -> tuple[int, int]:
 _EASY_KEYS_REGISTERED = False
 
 
+# What a file Waves tagged says about a joined credit (see _lead_artist).
+_CREDIT_KEYS = ("artists", "albumartists", "waves_tidal_id")
+
+
+def _lead_artist(m, credit: str, key: str) -> str:
+    """The first artist of a credit Waves joined into one text ("A & B"),
+    else the credit as it is. TIDAL's cards are looked up by the whole credit
+    and then by its first artist, so that is what a collaboration is filed
+    under. Only for Waves' own files: elsewhere "A & B" may be one act. A tag
+    edited since no longer holds the names and stands as edited."""
+    names = _easy_list(m, key)
+    if len(names) > 1 and _easy_list(m, "waves_tidal_id") and all(n in credit for n in names):
+        return names[0]
+    return credit
+
+
 def _register_easy_keys() -> None:
     """Teach mutagen's 'easy' views the two iTunes-convention keys they do not
     ship with, once per process: the advisory rating (``rtng`` on MP4,
@@ -468,11 +484,15 @@ def _register_easy_keys() -> None:
         from mutagen.easyid3 import EasyID3
 
         EasyID3.RegisterTXXXKey("itunesadvisory", "ITUNESADVISORY")
+        for key in _CREDIT_KEYS:
+            EasyID3.RegisterTXXXKey(key, key.upper())
     with contextlib.suppress(Exception):
         from mutagen.easymp4 import EasyMP4Tags
 
         EasyMP4Tags.RegisterIntKey("itunesadvisory", "rtng")
         EasyMP4Tags.RegisterTextKey("compilation", "cpil")
+        for key in _CREDIT_KEYS:
+            EasyMP4Tags.RegisterFreeformKey(key, key.upper())
 
 
 def _advisory_word(value: str) -> int:
@@ -820,12 +840,13 @@ def _read_album_tags(path: str) -> dict | None:
     # ripper left album-artist blank (common on single-artist albums). The raw
     # album-artist rides along so the folder read can tell a blank one apart
     # and put the fallback to a vote across the folder's files (see _read_row).
-    albumartist = first("albumartist")
-    artist = albumartist or first("artist")
+    albumartist = _lead_artist(m, first("albumartist"), "albumartists")
+    track_credit = _lead_artist(m, first("artist"), "artists")
+    artist = albumartist or track_credit
     # The file's OWN identity, for the per-track rows: its title, and its track
     # artist first (a featured guest is credited there, not in album-artist).
     title = first("title")
-    track_artist = first("artist") or first("albumartist")
+    track_artist = track_credit or albumartist
     date = first("date", "originaldate", "year")
     # The release's OWN claim about its shape: how many tracks it has, and
     # which disc of how many this file is. Counting the audio files in a folder

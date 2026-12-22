@@ -27,6 +27,8 @@ from mutagen.id3 import (
     WOAS,
 )
 
+from waves.helper.tidal import join_artists
+
 
 def _rg_missing(value) -> bool:
     """True when a ReplayGain value was never actually measured.
@@ -138,6 +140,12 @@ ITEM_ID_TAG = "WAVES_TIDAL_ID"
 # "somebody else".
 ARTIST_ID_TAG = "WAVES_TIDAL_ARTIST_ID"
 ALBUM_ARTIST_ID_TAG = "WAVES_TIDAL_ALBUM_ARTIST_ID"
+
+# Every name of a joined credit ("A & B") as a value of its own, under the
+# names Picard uses. Players that link each artist read them, and the library
+# scan files a collaboration under its first artist by them.
+ARTISTS_TAG = "ARTISTS"
+ALBUM_ARTISTS_TAG = "ALBUMARTISTS"
 
 
 def read_custom_ids(path_file: str | pathlib.Path, tag: str) -> list[str]:
@@ -377,11 +385,22 @@ class Metadata:
         genre: str = "",
         artist_ids: [str] = None,
         album_artist_ids: [str] = None,
+        delimiter_artist: str = "",
+        delimiter_album_artist: str = "",
         publisher: str = "",
     ):
         self.path_file = path_file
         self.title = title
         self.album = album
+        # With a separator the names go into the tag as one text, and one by
+        # one into the tags above. Without, each name is a value of the tag.
+        self.names_each: dict[str, list[str]] = {}
+        if delimiter_album_artist and albumartist and len(albumartist) > 1:
+            self.names_each[ALBUM_ARTISTS_TAG] = albumartist
+            albumartist = [join_artists(albumartist, delimiter_album_artist)]
+        if delimiter_artist and artists and len(artists) > 1:
+            self.names_each[ARTISTS_TAG] = artists
+            artists = [join_artists(artists, delimiter_artist)]
         self.albumartist = albumartist
         self.artists = artists
         self.copy_right = copy_right
@@ -534,6 +553,8 @@ class Metadata:
         # through rtng.
         self.m.tags["ITUNESADVISORY"] = "1" if self.explicit else "0"
         self.m.tags[ITEM_ID_TAG] = self.item_id
+        for tag, names in self.names_each.items():
+            self.m.tags[tag] = names
         if self.artist_ids:
             self.m.tags[ARTIST_ID_TAG] = self.artist_ids
         if self.album_artist_ids:
@@ -583,10 +604,10 @@ class Metadata:
         self.m.tags.add(TXXX(encoding=3, desc="ITUNESADVISORY", text="1" if self.explicit else "0"))
         if self.item_id:
             self.m.tags.add(TXXX(encoding=3, desc=ITEM_ID_TAG, text=self.item_id))
-        if self.artist_ids:
-            self.m.tags.add(TXXX(encoding=3, desc=ARTIST_ID_TAG, text=self.artist_ids))
-        if self.album_artist_ids:
-            self.m.tags.add(TXXX(encoding=3, desc=ALBUM_ARTIST_ID_TAG, text=self.album_artist_ids))
+        ids = {ARTIST_ID_TAG: self.artist_ids, ALBUM_ARTIST_ID_TAG: self.album_artist_ids}
+        for tag, values in {**self.names_each, **ids}.items():
+            if values:
+                self.m.tags.add(TXXX(encoding=3, desc=tag, text=values))
 
         if self.replay_gain_write:
             for key, text in self._rg_pairs():
@@ -650,6 +671,8 @@ class Metadata:
     def _set_mp4_artist_ids(self):
         # Shared by the album and the music-video branch: a freeform atom holds
         # BYTES, and a multi-artist credit is a list of them.
+        for tag, names in self.names_each.items():
+            self.m.tags[f"----:com.apple.iTunes:{tag}"] = [n.encode("utf-8") for n in names]
         if self.artist_ids:
             self.m.tags[f"----:com.apple.iTunes:{ARTIST_ID_TAG}"] = [i.encode("utf-8") for i in self.artist_ids]
         if self.album_artist_ids:

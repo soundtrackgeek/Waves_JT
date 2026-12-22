@@ -1047,10 +1047,10 @@ _TEMPLATE_TOKEN_GROUPS = ["Names", "Numbers", "Discs", "Dates", "Extras", "IDs &
 # sample library cannot carry it).
 _SAMPLE_FOLDER_PATH = "Country/Bluegrass"
 _TEMPLATE_TOKENS = [
-    ("artist_name", "Names", "Track artist(s), joined by your delimiter"),
+    ("artist_name", "Names", "Track artist(s), joined by your separator"),
     ("artist_name_primary", "Names", "Primary credited artist only"),
     ("album_artist", "Names", "First album artist only"),
-    ("album_artists", "Names", "All album artists"),
+    ("album_artists", "Names", "All album artists, joined by your separator"),
     ("track_title", "Names", "Track title"),
     ("album_title", "Names", "Album title"),
     ("playlist_name", "Names", "Playlist name (playlist paths)"),

@@ -4681,6 +4681,8 @@ class Download:
                 release_type=release_type,
                 item_id=_waves_item_id(track),
                 artist_ids=_artist_ids(track),
+                delimiter_artist=self.settings.data.filename_delimiter_artist,
+                delimiter_album_artist=self.settings.data.filename_delimiter_album_artist,
                 album_artist_ids=get_album_artist_ids(track),
                 genre=genre,
             )
@@ -4765,6 +4767,8 @@ class Download:
                 is_video=True,
                 item_id=str(video.id),
                 artist_ids=artist_ids,
+                delimiter_artist=self.settings.data.filename_delimiter_artist,
+                delimiter_album_artist=self.settings.data.filename_delimiter_album_artist,
                 album_artist_ids=album_artist_ids,
             )
             m.save()
