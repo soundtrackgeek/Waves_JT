@@ -21,6 +21,7 @@ import time
 import traceback
 from pathlib import Path
 
+import PySide6
 from PySide6.QtCore import SIGNAL, QDateTime, QEvent, QObject, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QFontDatabase, QGuiApplication, QIcon, QWindow
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkDiskCache, QNetworkRequest, QSslConfiguration
@@ -866,28 +867,26 @@ def _claim_instance(app: QGuiApplication, owns_app: bool) -> tuple[bool, single_
     return server is None, server
 
 
-def _ignore_dlls_on_path() -> None:
-    """Windows only: load libraries from Waves' own folder and Windows, never PATH.
+def _remove_stale_openssl_plugin(package: Path) -> None:
+    """Delete the Qt OpenSSL plugin an in-app update carried over from v0.3.0.
 
-    Qt's OpenSSL plugin asks for ``libssl-3-x64.dll`` by bare name. Waves does
-    not ship that file, so Windows took it from whichever program on PATH had
-    one, and two programs' mismatched halves put "Entry Point Not Found"
-    dialogs on screen at launch. The build no longer ships the plugin, but an
-    in-app update can carry the old copy over, so the search is closed here
-    too. Qt then uses Schannel, Windows' own TLS."""
-    if sys.platform != "win32":
-        return
-    import ctypes
+    The plugin asks for ``libssl-3-x64.dll``, which Waves does not ship, so it
+    took the file from whichever program on PATH had one, and two programs'
+    mismatched halves put "Entry Point Not Found" dialogs on screen at launch.
+    Restricting the DLL search does not help: Qt's lookup ignores that setting.
+    Without the plugin Qt uses Schannel, Windows' own TLS.
 
-    load_library_search_default_dirs = 0x1000
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    if not kernel32.SetDefaultDllDirectories(load_library_search_default_dirs):
-        logging.getLogger(__name__).debug("could not restrict the DLL search: %s", ctypes.get_last_error())
+    ``package`` is the PySide6 folder. Only a packaged build has a
+    ``qt-plugins`` folder in it, so a source checkout is left alone."""
+    try:
+        (package / "qt-plugins" / "tls" / "qopensslbackend.dll").unlink(missing_ok=True)
+    except OSError as exc:
+        logging.getLogger(__name__).warning("could not remove the old OpenSSL plugin: %s", exc)
 
 
 def waves_activate(tidal: Tidal | None = None) -> int:
     # Before Qt loads any plugin.
-    _ignore_dlls_on_path()
+    _remove_stale_openssl_plugin(Path(PySide6.__file__).parent)
     _tune_interpreter_for_gui()
     _install_crash_diagnostics()
     # The freeze watchdog's stuck-event-loop tracebacks belong in the same

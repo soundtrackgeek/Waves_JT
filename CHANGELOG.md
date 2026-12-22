@@ -24,16 +24,14 @@ issue. A test enforces it.
 
 ## 🗂️ v0.3.2 (2026-12-22)
 
+### 🐛 Fixed
+
+- 🪟 Waves no longer shows "Entry Point Not Found" messages at launch on PCs where other programs have installed their own OpenSSL files.
+
 ### 🗑️ Removed
 
 - 💬 The "I need your help" message no longer opens over the app after every launch.
 - ☕ The Buy me a coffee button at the bottom of Settings is gone.
-
-## 🗂️ v0.3.1 (2026-12-22)
-
-### 🐛 Fixed
-
-- 🪟 Waves no longer shows "Entry Point Not Found" messages at launch on PCs where other programs have installed their own OpenSSL files.
 
 ## 🗂️ v0.3.0 (2026-12-22)
 

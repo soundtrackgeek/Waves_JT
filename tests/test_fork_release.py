@@ -3,10 +3,7 @@ installer and the checks that run before a build."""
 
 from __future__ import annotations
 
-import os
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -98,25 +95,15 @@ def test_only_the_matching_signing_key_is_accepted(tmp_path):
     assert not preflight.key_matches("not a key", tmp_path)
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Windows DLL search")
-def test_a_library_on_path_is_never_loaded(tmp_path):
-    """In a process of its own: the setting cannot be undone."""
-    import _ctypes
+def test_only_a_carried_over_openssl_plugin_is_removed(tmp_path):
+    from waves.waves_ui.app import _remove_stale_openssl_plugin
 
-    (tmp_path / "waves_foreign.dll").write_bytes(Path(_ctypes.__file__).read_bytes())
-    probe = (
-        "import ctypes\n"
-        "load = ctypes.WinDLL('kernel32').LoadLibraryW\n"
-        "load.restype = ctypes.c_void_p\n"
-        "from waves.waves_ui.app import _ignore_dlls_on_path\n"
-        "{}\n"
-        "print(bool(load('waves_foreign.dll')))\n"
-    )
-    env = {**os.environ, "PATH": f"{tmp_path};{os.environ['PATH']}"}
-
-    def loads(call: str) -> str:
-        out = subprocess.run([sys.executable, "-c", probe.format(call)], env=env, capture_output=True, text=True)
-        return out.stdout.strip()
-
-    assert loads("") == "True", "the probe library must load without the guard"
-    assert loads("_ignore_dlls_on_path()") == "False"
+    packaged, source = tmp_path / "qt-plugins/tls", tmp_path / "plugins/tls"
+    for folder in (packaged, source):
+        folder.mkdir(parents=True)
+        for name in ("qopensslbackend.dll", "qschannelbackend.dll"):
+            (folder / name).touch()
+    _remove_stale_openssl_plugin(tmp_path)
+    _remove_stale_openssl_plugin(tmp_path)  # nothing left to remove
+    assert [f.name for f in packaged.iterdir()] == ["qschannelbackend.dll"]
+    assert len(list(source.iterdir())) == 2
