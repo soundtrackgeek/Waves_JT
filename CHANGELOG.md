@@ -22,6 +22,13 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.5.0 (2026-12-22)
+
+### ✨ Added
+
+- 📋 **My List**, a new page in the top menu between Search and Releases. Paste albums as `Artist - Album - Year`, one per line (`VA` means Various Artists), and Waves looks each one up on TIDAL. Tick the ones you want, or select them all, and send them to the download queue together.
+- 🔍 My List says so when an album is not on TIDAL and marks a match it is unsure about. **Search manually** on any line lets you pick another album yourself, by search words or a pasted TIDAL album link.
+
 ## 🗂️ v0.4.0 (2026-12-22)
 
 ### ✨ Added

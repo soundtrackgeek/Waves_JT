@@ -220,6 +220,26 @@ non-track kinds resolve to a concrete song, reported via `previewMeta`'s
 `trackId`, which is how every surface showing that song displays live
 state instead of offering a restart (see `pvActive` in Main.qml).
 
+## My List (the pasted album list)
+
+The family lives in `bridge_mylist.py` (`MyListMixin`, mixed into
+`WavesBridge`); `waves/album_list.py` reads the lines and judges the matches,
+with no Qt and no network. A line is searched with at most three queries, one
+request per 0.4 s, stopping at the first sure match. A failed search is a
+state of its own and never reads as "not found".
+
+| Signal                               | Fires when                                                                                                  |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `myListRow(run, key, row)`           | A line moved: `state` is `searching`, `found` (with `album` and `sure`), `missing` or `failed`              |
+| `myListDone(run, note)`              | The run ended by itself; `note` says why when it was cut short (rate limit, no connection)                  |
+| `myListFound(request, key, answer)`  | A line's own search answered: `albums`, and a `note` when there is nothing to show                          |
+
+Slots: `searchMyList(text, keep)` (returns `{run, note, rows}` at once; lines
+whose key is in `keep` are listed but not searched again), `stopMyList()`,
+`searchMyListAlbum(key, needle)` (search words or a TIDAL album link; returns
+the request number) and `downloadMyList(ids)` (asks the folder and FFmpeg
+gates once, then queues each album through `downloadAlbum`).
+
 ## FLAC signature check (Settings, FFmpeg & FLAC)
 
 The family lives in `bridge_flac.py` (`FlacCheckMixin`, mixed into

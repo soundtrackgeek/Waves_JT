@@ -134,6 +134,7 @@ from .bridge_library import (
     _LIBRARY_WATCH_DEBOUNCE_MS,
     LibraryMixin,
 )
+from .bridge_mylist import MyListMixin
 from .bridge_releases import REL_AUTO_KINDS, REL_AUTO_KINDS_DEFAULT, ReleasesMixin, releases_auto_kinds_text
 from .ffmpeg_manager import FfmpegCancelled, FfmpegManager, FfmpegUnsupportedPlatform, working_system_ffmpeg
 from .library_proc import LibraryWorker
@@ -4590,7 +4591,7 @@ _OWN_EVICT_GRACE_S = 60.0
 _MB_SERVICE_LOCK = threading.Lock()
 
 
-class WavesBridge(LibraryMixin, FlacCheckMixin, ReleasesMixin, QObject):
+class WavesBridge(LibraryMixin, FlacCheckMixin, ReleasesMixin, MyListMixin, QObject):
     """The single object exposed to QML as the ``waves`` context property.
 
     State model at a glance (each field is documented where it is created in
@@ -5800,6 +5801,8 @@ class WavesBridge(LibraryMixin, FlacCheckMixin, ReleasesMixin, QObject):
         self.scanningChanged.connect(self._maybe_notify_idle)
         # The FLAC signature check (Settings, FFmpeg & FLAC): see bridge_flac.
         self._flac_check_init()
+        # My List, the pasted album list: see bridge_mylist.
+        self._mylist_init()
         # The followed artists' release sweep and feed: see bridge_releases.
         self._releases_init()
         self._library_dl_debounce = QtCore.QTimer(self)

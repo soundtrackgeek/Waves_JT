@@ -88,6 +88,21 @@ One field searches artists, albums, tracks, videos, playlists and mixes, or open
   <img src="assets/search.png" alt="Search results filtered to albums, one album unfolded in place with its tracks ready to pick" width="860">
 </p>
 
+### 📋 Bring your own list
+
+**My List** takes a pasted list of albums, one per line, and finds each of them on TIDAL:
+
+```
+Bill Conti - Rocky (Expanded) - 2026
+Halfdan E & Jeppe Kaas - Mord i Mørket - 2026
+VA - The 12 Dates Of Christmas - 2026
+```
+
+- `VA` means Various Artists. The year may be left out, and the order of the artists does not matter.
+- Every album found shows its artists, title, year and number of tracks, with a tick box. Sure matches are ticked for you, doubtful ones are marked and left unticked, and an album TIDAL does not have says so.
+- **Search manually** on a line swaps in another album, from your own search words or a pasted TIDAL album link.
+- **Download selected** sends the ticked albums to the queue, in the order of your list.
+
 ### 🧭 Browse, and artist pages worth reading
 
 Waves opens on TIDAL's editorial front page (New Arrivals, TIDAL Rising, every genre, mood and decade) and your personalized shelves, art first, with a preview and a one-click save on every cover all the way down. Leave Waves open for days and every page keeps up with what TIDAL shows now.

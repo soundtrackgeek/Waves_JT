@@ -1419,7 +1419,7 @@ ApplicationWindow {
         interval: 5 * 60 * 1000    // max-age: editorial rows move a few times a day
         repeat: true
         running: root.signedIn && root.windowUp && root.browseOpen && root.browsePageKey === ""
-                 && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.artistOpen
+                 && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen && !root.artistOpen
         onTriggered: waves.refreshBrowse()   // silent, throttled; repaints only on change
     }
     // A drilled Browse page (a playlist, mix or album) and an artist page
@@ -1433,7 +1433,7 @@ ApplicationWindow {
         repeat: true
         running: root.signedIn && root.windowUp && root.browseOpen && root.browsePageKey !== ""
                  && !root.browsePageLoading
-                 && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.artistOpen
+                 && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen && !root.artistOpen
         onTriggered: {
             var parts = root.browsePageKey.split(":")
             if (parts.length < 3 || parts[0] !== "item") return
@@ -2939,6 +2939,7 @@ ApplicationWindow {
         if (settingsOpen) return { v: "settings", label: "Settings" }
         if (libraryOpen) return { v: "library", cat: libraryCategory, label: libraryCategory === "history" ? "Download history" : "My Tidal" }
         if (releasesOpen) return { v: "releases", view: releasesView, label: "Releases" }
+        if (myListOpen) return { v: "mylist", label: "My List" }
         if (artistOpen) return { v: "artist", id: artistData ? "" + artistData.id : "",
                                  label: artistData ? (artistData.name || "Artist") : "Artist",
                                  // Which of the artist's TWO pages this is. My
@@ -2978,7 +2979,7 @@ ApplicationWindow {
         // _navSeq and make an in-flight search's results get discarded, and
         // recording a forward entry would cost one dead Forward press per
         // over-press. navForward() already returns before its markNav.
-        if (levelUp && !settingsOpen && !libraryOpen && !releasesOpen && !artistOpen && !browseOpen) return
+        if (levelUp && !settingsOpen && !libraryOpen && !releasesOpen && !myListOpen && !artistOpen && !browseOpen) return
         markNav("back")
         saveSearchView()   // leaving Search via Back must also keep its drill-in restorable
         var fwd = navSnapshot()
@@ -2989,6 +2990,7 @@ ApplicationWindow {
             if (settingsOpen) settingsOpen = false
             else if (libraryOpen) libraryOpen = false
             else if (releasesOpen) releasesOpen = false
+            else if (myListOpen) myListOpen = false
             else if (artistOpen) artistOpen = false
             else if (browseOpen && browsePageKey !== "") browseBack()
             else if (browseOpen) browseOpen = false
@@ -3014,24 +3016,27 @@ ApplicationWindow {
         // Restore the snapshot's lit tab; older snapshots without one fall back
         // to the section the snapshot itself shows.
         navOrigin = s.o || (s.v === "library" ? (s.cat === "history" ? "history" : "library") : s.v === "browse" ? "browse"
-                          : s.v === "releases" ? "releases"
+                          : s.v === "releases" ? "releases" : s.v === "mylist" ? "mylist"
                           : s.v === "search" ? "search" : navOrigin)
         _navRestoring = true
-        if (s.v === "settings") { settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false }
+        if (s.v === "settings") { settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false }
         else if (s.v === "library") {
-            libraryOpen = true; releasesOpen = false; settingsOpen = false; artistOpen = false
+            libraryOpen = true; releasesOpen = false; myListOpen = false; settingsOpen = false; artistOpen = false
             // Unconditional: a category that already has rows revalidates
             // quietly inside loadLib (repaint only on change), so Back into
             // the category you left still tracks TIDAL instead of freezing.
             loadLib(s.cat)
         } else if (s.v === "releases") {
-            releasesOpen = true; settingsOpen = false; artistOpen = false; libraryOpen = false
+            releasesOpen = true; myListOpen = false; settingsOpen = false; artistOpen = false; libraryOpen = false
             releasesView = s.view || "feed"
             releasesEnter()
+        } else if (s.v === "mylist") {
+            // The page is alive behind the others: showing it is the restore.
+            myListOpen = true; releasesOpen = false; settingsOpen = false; artistOpen = false; libraryOpen = false
         } else if (s.v === "artist") {
             if (artistData && ("" + artistData.id) === s.id
                     && !!artistData.libraryScoped === !!s.scoped) {
-                artistOpen = true; settingsOpen = false; libraryOpen = false; releasesOpen = false
+                artistOpen = true; settingsOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
                 // The page's content is still loaded; put back the state other
                 // tabs may have clobbered (loadLib clears expandedAlbums), and
                 // land on the saved spot same-frame, pre-paint (the pane only
@@ -3058,7 +3063,7 @@ ApplicationWindow {
                 return   // flag cleared in onArtistLoaded
             }
         } else if (s.v === "browse") {
-            browseOpen = true; settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false
+            browseOpen = true; settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
             browseStack = s.stack || []
             browseHighlightId = s.hi || ""
             var bkey = s.key || ""
@@ -3103,7 +3108,7 @@ ApplicationWindow {
                 waves.refreshBrowse()   // silent, throttled; repaints only on change
             }
         } else {   // search
-            settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; browseOpen = false
+            settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false; browseOpen = false
         }
         _navRestoring = false
         _navRestored = true   // survives the 0ms crumb-trim debounce (see crumbTrimTimer)
@@ -3119,7 +3124,7 @@ ApplicationWindow {
     // the real name when the payload arrives (reported from livetesting).
     readonly property string currentNavLabel: settingsOpen ? "Settings"
         : libraryOpen ? (libraryCategory === "history" ? "Download history" : "My Tidal")
-        : releasesOpen ? "Releases"
+        : releasesOpen ? "Releases" : myListOpen ? "My List"
         : artistOpen ? (artistData ? (artistData.name || "Artist") : "Artist")
         : browseOpen ? (browsePageKey === "" ? "Browse"
                         : browsePage ? (browsePage.title || "Browse")
@@ -3135,7 +3140,7 @@ ApplicationWindow {
     // arrives (indefinitely, if the load errors).
     readonly property bool crumbTailPending: currentNavLabel === ""
     function currentNavSig() {
-        var v = settingsOpen ? "settings" : libraryOpen ? "library" : releasesOpen ? "releases"
+        var v = settingsOpen ? "settings" : libraryOpen ? "library" : releasesOpen ? "releases" : myListOpen ? "mylist"
               : artistOpen ? "artist" : browseOpen ? "browse" : "search"
         return v + "|" + (v === "browse" ? browsePageKey : "")
                  + "|" + (v === "artist" ? (artistData ? "" + artistData.id : "") : "")
@@ -3168,14 +3173,14 @@ ApplicationWindow {
     // that a pure flip). It is display-only: history is untouched until it
     // is clicked, which records the drilled page like any navigation.
     readonly property bool crumbSynth: {
-        var drilled = artistOpen || (browseOpen && !settingsOpen && !libraryOpen && !releasesOpen && browsePageKey !== "")
+        var drilled = artistOpen || (browseOpen && !settingsOpen && !libraryOpen && !releasesOpen && !myListOpen && browsePageKey !== "")
         if (!drilled || settingsOpen) return false
         if (crumbBase >= navHistory.length) return true
         return !navIsRoot(navHistory[crumbBase])
     }
     readonly property string crumbSynthLabel:
         navOrigin === "library" ? "My Tidal" : navOrigin === "history" ? "Download history"
-        : navOrigin === "releases" ? "Releases"
+        : navOrigin === "releases" ? "Releases" : navOrigin === "mylist" ? "My List"
         : navOrigin === "browse" ? "Browse" : "Search"
     function crumbSynthGo() {
         navPush()
@@ -3190,18 +3195,21 @@ ApplicationWindow {
             browseArtHint = ""
             browsePageLoading = false; browsePageError = false
             browsePageKey = ""
-            artistOpen = false; settingsOpen = false; libraryOpen = false; releasesOpen = false
+            artistOpen = false; settingsOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
             browseOpen = true
         } else if (navOrigin === "library" || navOrigin === "history") {
             artistOpen = false; settingsOpen = false; browseOpen = false
-            libraryOpen = true; releasesOpen = false
+            libraryOpen = true; releasesOpen = false; myListOpen = false
         } else if (navOrigin === "releases") {
-            releasesOpen = true
+            releasesOpen = true; myListOpen = false
             artistOpen = false; settingsOpen = false; browseOpen = false; libraryOpen = false
             releasesEnter()
+        } else if (navOrigin === "mylist") {
+            myListOpen = true; releasesOpen = false
+            artistOpen = false; settingsOpen = false; browseOpen = false; libraryOpen = false
         } else {
             // Search: uncover the results pane exactly as it stands.
-            artistOpen = false; settingsOpen = false; libraryOpen = false; releasesOpen = false
+            artistOpen = false; settingsOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
             browseOpen = false
         }
     }
@@ -3241,7 +3249,7 @@ ApplicationWindow {
     // A section root: a tab's own landing, nothing drilled into. Only these
     // are disposable (see crumbTrimRevisit).
     function navIsRoot(s) {
-        return s.v === "search" || s.v === "library" || s.v === "settings" || s.v === "releases"
+        return s.v === "search" || s.v === "library" || s.v === "settings" || s.v === "releases" || s.v === "mylist"
             || (s.v === "browse" && (s.key || "") === "")
     }
     function crumbTrimRevisit() {
@@ -3282,7 +3290,7 @@ ApplicationWindow {
         var alreadyActive = libraryOpen && !artistOpen && !settingsOpen && navOrigin === "library"
         if (alreadyActive) { navPush(); markNav("library home"); loadLib("home"); return }
         navPush(); markNav("library"); navOrigin = "library"
-        libraryOpen = true; releasesOpen = false; settingsOpen = false; artistOpen = false
+        libraryOpen = true; releasesOpen = false; myListOpen = false; settingsOpen = false; artistOpen = false
         // RETURN to the category the user left, not always Home. loadLib is
         // keep-alive: a category whose rows are already on screen keeps them
         // (and its scroll) untouched and only revalidates quietly.
@@ -3298,6 +3306,151 @@ ApplicationWindow {
     // same clock as the NEW mark), so a day rollover re-buckets the rows it
     // already holds with no bridge call.
     property bool releasesOpen: false
+    // ---- My List: a pasted list of albums, found on TIDAL and queued -------
+    // The rows live in myListModel (one per line), the answers of a line's own
+    // search in myListManual by the line's key. Both outlive a tab switch.
+    property bool myListOpen: false
+    property int myListRun: 0            // the bridge's run number, 0 = none
+    property bool myListBusy: false
+    property string myListNote: ""       // why the last run ended early
+    property var myListManual: ({})      // key -> { needle, request, busy, note, albums }
+    // Counted over the model, by myListCount().
+    property int myListFoundN: 0
+    property int myListPickedN: 0
+    property int myListMissingN: 0
+    property int myListPendingN: 0
+    ListModel { id: myListModel }
+    function openMyList() {
+        saveSearchView()
+        if (myListOpen && !artistOpen && !settingsOpen && navOrigin === "mylist") return
+        navPush(); markNav("mylist"); navOrigin = "mylist"
+        myListOpen = true; releasesOpen = false; settingsOpen = false; artistOpen = false; libraryOpen = false
+    }
+    function myListCount() {
+        var found = 0, picked = 0, missing = 0, pending = 0
+        for (var i = 0; i < myListModel.count; i++) {
+            var r = myListModel.get(i)
+            if (r.phase === "found") { found++; if (r.picked) picked++ }
+            else if (r.phase === "waiting" || r.phase === "searching") pending++
+            else missing++
+        }
+        myListFoundN = found; myListPickedN = picked; myListMissingN = missing; myListPendingN = pending
+    }
+    function myListIndex(key) {
+        for (var i = 0; i < myListModel.count; i++) if (myListModel.get(i).key === key) return i
+        return -1
+    }
+    // "Album Artists - Album Name - Year - Number of tracks"
+    function myListText(a) {
+        var parts = [a.artist, a.title]
+        if (a.year) parts.push(a.year)
+        if (a.tracks > 0) parts.push(a.tracks + (a.tracks === 1 ? " track" : " tracks"))
+        return parts.join(" - ")
+    }
+    function myListAlbumRoles(a) {
+        return { albumId: "" + a.id, title: a.title || "", artist: a.artist || "", year: a.year || "",
+                 tracks: a.tracks || 0, audioTracks: a.audio_tracks || 0, art: a.art || "",
+                 quality: a.quality || "", explicit: !!a.explicit, duration: a.duration || 0 }
+    }
+    function myListSearch(text) {
+        // A line found before keeps its album and its tick, so adding lines to
+        // the list, or trying the missing ones again, searches only those.
+        var kept = ({}), keys = []
+        for (var i = 0; i < myListModel.count; i++) {
+            var r = myListModel.get(i)
+            if (r.phase !== "found") continue
+            kept[r.key] = Object.assign({}, { albumId: r.albumId, title: r.title, artist: r.artist, year: r.year,
+                tracks: r.tracks, audioTracks: r.audioTracks, art: r.art, quality: r.quality, explicit: r.explicit,
+                duration: r.duration, phase: "found", sure: r.sure, chosen: r.chosen, picked: r.picked })
+            keys.push(r.key)
+        }
+        var ans = waves.searchMyList(text, keys)
+        myListNote = ans.note || ""
+        if (!ans.run) return
+        myListRun = ans.run
+        myListManual = ({})
+        myListModel.clear()
+        for (var j = 0; j < ans.rows.length; j++) {
+            var row = ans.rows[j]
+            myListModel.append(Object.assign({ key: row.key, line: row.line, query: row.query,
+                phase: "waiting", sure: false, chosen: false, picked: false, albumId: "", title: "", artist: "",
+                year: "", tracks: 0, audioTracks: 0, art: "", quality: "", explicit: false, duration: 0 },
+                kept[row.key] || {}))
+        }
+        myListBusy = true
+        myListCount()
+        myListView.positionViewAtBeginning()
+    }
+    function myListStop() {
+        waves.stopMyList()
+        myListEnd("")
+    }
+    // Whatever was never reached says so, rather than "searching" for good.
+    function myListEnd(note) {
+        myListBusy = false
+        myListNote = note
+        for (var i = 0; i < myListModel.count; i++) {
+            var p = myListModel.get(i).phase
+            if (p === "waiting" || p === "searching") myListModel.setProperty(i, "phase", "failed")
+        }
+        myListCount()
+    }
+    function myListSetAlbum(i, album, sure, chosen) {
+        myListModel.set(i, Object.assign(myListAlbumRoles(album),
+            { phase: "found", sure: sure, chosen: chosen, picked: sure }))
+    }
+    function myListPick(i, on) { myListModel.setProperty(i, "picked", on); myListCount() }
+    function myListPickAll(on) {
+        for (var i = 0; i < myListModel.count; i++)
+            if (myListModel.get(i).phase === "found") myListModel.setProperty(i, "picked", on)
+        myListCount()
+    }
+    function myListDownload() {
+        var ids = []
+        for (var i = 0; i < myListModel.count; i++) {
+            var r = myListModel.get(i)
+            if (r.phase === "found" && r.picked) ids.push(r.albumId)
+        }
+        waves.downloadMyList(ids)
+    }
+    function myListManualSet(key, values) {
+        var m = Object.assign({}, myListManual)
+        if (values === null) delete m[key]
+        else m[key] = Object.assign({ needle: "", request: 0, busy: false, note: "", albums: [] }, m[key] || {}, values)
+        myListManual = m
+    }
+    function myListManualSearch(key, needle) {
+        var req = waves.searchMyListAlbum(key, needle)
+        if (req) myListManualSet(key, { needle: needle, request: req, busy: true, note: "", albums: [] })
+        else myListManualSet(key, { needle: needle, note: signedIn ? "Type an album or an artist first." : "Sign in to search." })
+    }
+    // USE THIS: the user's own choice, never overwritten by a late answer.
+    function myListChoose(key, album) {
+        var i = myListIndex(key)
+        if (i < 0) return
+        myListSetAlbum(i, album, true, true)
+        myListManualSet(key, null)
+        myListCount()
+    }
+    Connections {
+        target: waves
+        function onMyListRow(run, key, row) {
+            if (run !== root.myListRun || !root.myListBusy) return
+            var i = root.myListIndex(key)
+            if (i < 0 || myListModel.get(i).chosen) return
+            if (row.state === "found") root.myListSetAlbum(i, row.album, row.sure, false)
+            else myListModel.setProperty(i, "phase", row.state)
+            root.myListCount()
+        }
+        function onMyListDone(run, note) {
+            if (run === root.myListRun && root.myListBusy) root.myListEnd(note)
+        }
+        function onMyListFound(request, key, answer) {
+            var m = root.myListManual[key]
+            if (!m || m.request !== request) return
+            root.myListManualSet(key, { busy: false, note: answer.note || "", albums: answer.albums || [] })
+        }
+    }
     property string releasesView: "feed"      // "feed" | "manage"
     property string releasesFilter: "all"     // all | album | ep | single | video | upcoming
     // The Music videos setting: hidden, the Videos chip goes and no video
@@ -5515,7 +5668,7 @@ ApplicationWindow {
             return
         }
         navPush(); markNav("releases"); navOrigin = "releases"
-        releasesOpen = true; settingsOpen = false; artistOpen = false; libraryOpen = false
+        releasesOpen = true; myListOpen = false; settingsOpen = false; artistOpen = false; libraryOpen = false
         releasesEnter()
     }
     function releasesSetView(v) {
@@ -5791,7 +5944,7 @@ ApplicationWindow {
             : { resultsY: results.contentY }
     }
     function openSearch() {
-        var onSearchTab = navOrigin === "search" && !settingsOpen && !libraryOpen && !releasesOpen && !browseOpen
+        var onSearchTab = navOrigin === "search" && !settingsOpen && !libraryOpen && !releasesOpen && !myListOpen && !browseOpen
         if (!onSearchTab) {
             navPush()
             markNav("search restore")
@@ -5832,18 +5985,18 @@ ApplicationWindow {
                     bioExpanded = !!s.bio
                     if (!pageLoaded) fillArtistPage(s.artistData, false, s.artistY || 0)
                     artistOpen = true
-                    browseOpen = false; libraryOpen = false; releasesOpen = false; settingsOpen = false
+                    browseOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false; settingsOpen = false
                     // Same-frame restore: the pane becomes visible this frame,
                     // so clamping contentY now lands pre-paint (no visible jump).
                     artistView.contentY = Math.min(s.artistY || 0, Math.max(0, artistView.contentHeight - artistView.height))
                 } else {
                     artistOpen = false
-                    browseOpen = false; libraryOpen = false; releasesOpen = false; settingsOpen = false
+                    browseOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false; settingsOpen = false
                     if (s) results.contentY = Math.min(s.resultsY || 0, Math.max(0, results.contentHeight - results.height))
                 }
             } else {
                 // Only Settings was covering the Search view: uncover it as-is.
-                settingsOpen = false; browseOpen = false; libraryOpen = false; releasesOpen = false
+                settingsOpen = false; browseOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
             }
             // Ready to type immediately: the Search press hands the keyboard
             // to the field (existing text selected, so typing replaces it).
@@ -5903,26 +6056,26 @@ ApplicationWindow {
     // same instant jump the update notice uses, no scroll animation.
     function openDownloadSetting() {
         navPush(); markNav("settings")
-        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; browseOpen = false
+        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false; browseOpen = false
         Qt.callLater(function() { settingsPage.jumpToCard("downloads") })
     }
     // Deep-link to the Appearance card, where "Fill missing artist bios"
     // lives (from an artist page or card with no bio).
     function openBioSetting() {
         navPush(); markNav("settings")
-        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; browseOpen = false
+        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false; browseOpen = false
         Qt.callLater(function() { settingsPage.jumpToCard("appearance") })
     }
     // Deep-link to the FFmpeg card (from the pre-download gate).
     function openFfmpegSetting() {
         navPush(); markNav("settings")
-        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; browseOpen = false
+        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false; browseOpen = false
         Qt.callLater(function() { settingsPage.jumpToCard("ffmpeg") })
     }
     // Deep-link to the FLAC signatures card (from the FLAC notice).
     function openFlacSetting() {
         navPush(); markNav("settings")
-        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; browseOpen = false
+        settingsOpen = true; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false; browseOpen = false
         Qt.callLater(function() { settingsPage.jumpToCard("flac") })
     }
     // Browse: open the tab (fetching the landing page once per session) and
@@ -5932,14 +6085,14 @@ ApplicationWindow {
         // was left (open sub-page, stack, scroll all intact). Only a second
         // click, Browse already active and highlighted, goes home.
         saveSearchView()
-        var alreadyActive = browseOpen && !artistOpen && !libraryOpen && !releasesOpen && !settingsOpen
+        var alreadyActive = browseOpen && !artistOpen && !libraryOpen && !releasesOpen && !myListOpen && !settingsOpen
                             && navOrigin === "browse"
         if (!alreadyActive) {
             navPush()
             markNav("browse return")
             navOrigin = "browse"
             browseOpen = true
-            settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false
+            settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
             if (root.signedIn && browseSections.length === 0 && !browseLoading) {
                 browseLoading = true; browseError = false
                 waves.loadBrowse()
@@ -5961,7 +6114,7 @@ ApplicationWindow {
         browsePageError = false
         browseHighlightId = ""
         browseOpen = true
-        settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false
+        settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
         // The tab button is an explicit "take me to the top of Browse":
         // cancel any armed hold and reset the landing's scroll directly
         // (the pane is alive, so a plain set is exact).
@@ -6266,7 +6419,7 @@ ApplicationWindow {
             // record where the user came from: this guard used to return
             // without pushing, so Back skipped the folder entirely and fell
             // through to whatever was under it in the history (Search).
-            if (!browseOpen || artistOpen || settingsOpen || libraryOpen || releasesOpen) navPush()
+            if (!browseOpen || artistOpen || settingsOpen || libraryOpen || releasesOpen || myListOpen) navPush()
             browseHighlightId = highlight || ""
             browseHighlightPending = false
             return
@@ -6312,7 +6465,7 @@ ApplicationWindow {
     // its title links go inert then (clicking "go to album" on the album
     // you're already reading shouldn't re-navigate or grow the Back stack).
     function onAlbumPage(albumId) {
-        return browseOpen && !artistOpen && !settingsOpen && !libraryOpen && !releasesOpen
+        return browseOpen && !artistOpen && !settingsOpen && !libraryOpen && !releasesOpen && !myListOpen
                && browsePageKey === "item:album:" + albumId
     }
     // Same idea for artist links: inert while that artist's page is open.
@@ -6331,7 +6484,7 @@ ApplicationWindow {
         }
         markNav("browse")
         openBrowseItem("album", albumId, highlight || "", title || "", art || "")   // snapshots the view being left
-        settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false
+        settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
         browseOpen = true
         if (root.signedIn && browseSections.length === 0 && !browseLoading) {
             browseLoading = true; browseError = false
@@ -6343,11 +6496,11 @@ ApplicationWindow {
     // surface in just like openAlbumPage does for albums.
     function openPlaylistPage(playlistId, title, art) {
         if (!playlistId) return
-        if (browseOpen && !artistOpen && !settingsOpen && !libraryOpen && !releasesOpen
+        if (browseOpen && !artistOpen && !settingsOpen && !libraryOpen && !releasesOpen && !myListOpen
             && browsePageKey === "item:playlist:" + playlistId) return
         markNav("browse")
         openBrowseItem("playlist", playlistId, "", title || "", art || "")
-        settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false
+        settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
         browseOpen = true
         if (root.signedIn && browseSections.length === 0 && !browseLoading) {
             browseLoading = true; browseError = false
@@ -6382,7 +6535,7 @@ ApplicationWindow {
         // This card is reused on My Tidal's Home shelves, which live in the
         // library pane, so make Browse the active surface; when the click came
         // from within Browse these flags are already set, so it is a no-op.
-        browseOpen = true; settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false
+        browseOpen = true; settingsOpen = false; artistOpen = false; libraryOpen = false; releasesOpen = false; myListOpen = false
     }
     // Browse rows carry per-item `artists` arrays; stash them in the same
     // artistsById side map the search/library rows use, so ArtistLinks inside
@@ -18873,7 +19026,7 @@ ApplicationWindow {
     function openHistory() {
         queueDrawer.close()
         navPush(); markNav("history"); navOrigin = "history"
-        libraryOpen = true; releasesOpen = false; settingsOpen = false; artistOpen = false
+        libraryOpen = true; releasesOpen = false; myListOpen = false; settingsOpen = false; artistOpen = false
         loadLib("history")
     }
 
@@ -19984,7 +20137,7 @@ ApplicationWindow {
             // the search tier is live on artist pages). Dropped payloads stay
             // in the backend's search cache, re-searching is instant.
             if (root._searchSeq !== root._navSeq
-                || root.browseOpen || root.libraryOpen || root.releasesOpen || root.settingsOpen) return
+                || root.browseOpen || root.libraryOpen || root.releasesOpen || root.myListOpen || root.settingsOpen) return
             if (r.refresh) {
                 // The wire's answer to a search painted from an older result
                 // (the backend's stale-then-revalidate, see search()): the
@@ -20029,7 +20182,7 @@ ApplicationWindow {
             root.navOrigin = "search"
             root.browseOpen = false
             root.artistOpen = false
-            root.libraryOpen = false; root.releasesOpen = false
+            root.libraryOpen = false; root.releasesOpen = false; root.myListOpen = false
             root.trackCache = ({})
             root.resetExpandedAlbums({})
             // Playlist rows expand the same way, and their cache has to go with
@@ -20147,7 +20300,7 @@ ApplicationWindow {
                 root.resetExpandedAlbums({})
             }
             root.artistOpen = true      // target-first (see openLibrary): keep Search inactive mid-switch
-            root.libraryOpen = false; root.releasesOpen = false
+            root.libraryOpen = false; root.releasesOpen = false; root.myListOpen = false
             root.fillArtistPage(p, held)
         }
         // The whole queue (a full resync); updateQueueCounts, at the end of
@@ -20352,6 +20505,12 @@ ApplicationWindow {
                     onClicked: root.openSearch()
                 }
                 NavTab {
+                    objectName: "myListTab"
+                    label: "My List"
+                    active: root.navOrigin === "mylist" && !root.settingsOpen
+                    onClicked: root.openMyList()
+                }
+                NavTab {
                     objectName: "releasesTab"
                     label: "Releases"
                     active: root.navOrigin === "releases" && !root.settingsOpen
@@ -20367,7 +20526,7 @@ ApplicationWindow {
                 NavTab {
                     label: "Settings"
                     active: root.settingsOpen
-                    onClicked: { root.navPush(); root.markNav("settings"); root.settingsOpen = true; root.artistOpen = false; root.libraryOpen = false; root.releasesOpen = false }
+                    onClicked: { root.navPush(); root.markNav("settings"); root.settingsOpen = true; root.artistOpen = false; root.libraryOpen = false; root.releasesOpen = false; root.myListOpen = false }
                 }
                 // Lit on Download history and on a page opened from one of its rows.
                 QueueButton { active: root.navOrigin === "history" && !root.settingsOpen; onClicked: queueDrawer.open() }
@@ -20403,7 +20562,7 @@ ApplicationWindow {
                 // item, and Shapes can leak through an ancestor's clip/opacity,
                 // it kept painting over Browse / My Tidal at the tier's old spot.
                 visible: height > 0
-                readonly property bool shown: !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.browseOpen
+                readonly property bool shown: !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen && !root.browseOpen
                 height: shown ? tierContent.implicitHeight : 0
                 Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
@@ -20465,7 +20624,7 @@ ApplicationWindow {
                                     submitArmed = false
                                     if (!searchBox.isTidalUrl(text) && !armed) return
                                     if (seqAtPaste !== root._navSeq
-                                        || root.browseOpen || root.libraryOpen || root.releasesOpen || root.settingsOpen) return
+                                        || root.browseOpen || root.libraryOpen || root.releasesOpen || root.myListOpen || root.settingsOpen) return
                                     root.submitSearch(root.searchQueryText(text))
                                 }
                             }
@@ -20612,7 +20771,7 @@ ApplicationWindow {
                     // in (staggered fade + downward settle) as the bar grows down.
                     RowLayout {
                         Layout.fillWidth: true; Layout.leftMargin: 22; Layout.topMargin: 8; spacing: 8
-                        visible: root.signedIn && root.hasResults && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.browseOpen
+                        visible: root.signedIn && root.hasResults && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen && !root.browseOpen
                         Repeater {
                             model: [["all", "All"], ["artists", "Artists"], ["albums", "Albums"], ["tracks", "Tracks"], ["videos", "Videos"], ["playlists", "Playlists"], ["mixes", "Mixes"]]
                             delegate: Rectangle {
@@ -20676,7 +20835,7 @@ ApplicationWindow {
         // artist page): the whole navHistory as pills, current page lit.
         Item {
             Layout.fillWidth: true; Layout.topMargin: 8
-            visible: root.browseOpen && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen
+            visible: root.browseOpen && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen
                      && root.browsePageKey !== ""
             implicitHeight: 30
             clip: true
@@ -20694,7 +20853,7 @@ ApplicationWindow {
         // navigation itself.
         Item {
             Layout.fillWidth: true; Layout.fillHeight: true
-            visible: root.browseOpen && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen
+            visible: root.browseOpen && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen
             // Fetch on first reveal too (e.g. the user signed in while
             // already on the tab); idempotent thanks to the loading flags
             // here and the in-flight guard backend-side.
@@ -21292,7 +21451,7 @@ ApplicationWindow {
             // Breathing space inside the scroll area (contentCol y), not as
             // an outer margin; see BrowseScroll.
             Layout.fillWidth: true; Layout.fillHeight: true
-            visible: !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.browseOpen
+            visible: !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen && !root.browseOpen
             clip: true
             contentWidth: width; contentHeight: contentCol.height + 32
             ScrollBar.vertical: WavesScrollBar {}
@@ -21714,7 +21873,7 @@ ApplicationWindow {
         ColumnLayout {
             id: artistPane
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.topMargin: 8
-            visible: root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen
+            visible: root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen
             // No gap between the back bar and the scroll area (rows would be
             // cut off floating over raw background); the 8px lives inside
             // artistView (artistCol y) instead.
@@ -22327,6 +22486,266 @@ ApplicationWindow {
             onFlacResumeRequested: function(where) { root.flacFixResume = true; root.flacFixWhere = where; root.confirmFlacFix = true }
             onFollowListPicked: function(url) { importDialog.startFile(url) }
         }
+
+        // ---- My List page ----------------------------------------------
+        ColumnLayout {
+            id: myListPane
+            objectName: "myListPane"
+            Layout.fillWidth: true; Layout.fillHeight: true; Layout.topMargin: 8
+            visible: root.myListOpen
+            spacing: 0
+
+            RowLayout {
+                Layout.fillWidth: true; Layout.leftMargin: 22; Layout.rightMargin: 22
+                spacing: 14
+                Text {
+                    textFormat: Text.PlainText; text: "My List"
+                    color: root.textHi; font.pixelSize: 24; font.bold: true
+                }
+                Text {
+                    Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter
+                    textFormat: Text.PlainText; elide: Text.ElideRight
+                    text: "One album per line: Artist - Album - Year. Write VA for Various Artists."
+                    color: root.textLo; font.pixelSize: 13
+                }
+            }
+            // The list itself. Lower once it has answers under it, unless it
+            // is being typed in, so the answers get the room.
+            Rectangle {
+                Layout.fillWidth: true; Layout.leftMargin: 22; Layout.rightMargin: 22; Layout.topMargin: 10
+                Layout.preferredHeight: myListModel.count === 0 ? 260 : myListInput.activeFocus ? 170 : 92
+                radius: 8; color: root.surface0
+                border.width: 1; border.color: myListInput.activeFocus ? root.accentDim : root.outline
+                ScrollView {
+                    anchors.fill: parent; anchors.margins: 1
+                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                    TextArea {
+                        id: myListInput
+                        objectName: "myListInput"
+                        leftPadding: 12; rightPadding: 12; topPadding: 10; bottomPadding: 10
+                        background: null
+                        color: root.textHi; placeholderTextColor: root.textDim
+                        selectionColor: root.accentDim; selectedTextColor: root.textHi
+                        font.pixelSize: 13; font.family: root.mono
+                        textFormat: TextEdit.PlainText; wrapMode: TextEdit.Wrap; selectByMouse: true
+                        placeholderText: "Paste your albums here, for example:\n\nBill Conti - Rocky (Expanded) - 2026\nHalfdan E & Jeppe Kaas - Mord i M\u00f8rket - 2026\nVA - The 12 Dates Of Christmas - 2026"
+                        Accessible.name: "Album list"
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true; Layout.leftMargin: 22; Layout.rightMargin: 22; Layout.topMargin: 10
+                spacing: 10
+                SpecBtn {
+                    objectName: "myListSearch"
+                    primary: !root.myListBusy
+                    label: root.myListBusy ? "STOP SEARCHING" : "SEARCH ALBUMS"
+                    onClicked: root.myListBusy ? root.myListStop() : root.myListSearch(myListInput.text)
+                }
+                SpecBtn {
+                    objectName: "myListSelectAll"
+                    readonly property bool all: root.myListPickedN === root.myListFoundN
+                    visible: root.myListFoundN > 0
+                    label: all ? "UNSELECT ALL" : "SELECT ALL"
+                    onClicked: root.myListPickAll(!all)
+                }
+                Text {
+                    objectName: "myListStatus"
+                    Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter
+                    textFormat: Text.PlainText; elide: Text.ElideRight; font.pixelSize: 13
+                    color: root.myListNote !== "" ? root.goldContTx : root.textLo
+                    text: root.myListNote !== "" ? root.myListNote
+                        : myListModel.count === 0 ? ""
+                        : root.myListBusy ? "Searching TIDAL\u2026 " + (myListModel.count - root.myListPendingN) + " of " + myListModel.count
+                        : root.myListFoundN + " of " + myListModel.count + (myListModel.count === 1 ? " album" : " albums") + " found"
+                }
+                SpecBtn {
+                    objectName: "myListDownload"
+                    visible: root.myListPickedN > 0
+                    primary: true
+                    label: "DOWNLOAD SELECTED (" + root.myListPickedN + ")"
+                    onClicked: root.myListDownload()
+                }
+            }
+            Rectangle { Layout.fillWidth: true; Layout.topMargin: 12; implicitHeight: 1; color: root.border1; visible: myListModel.count > 0 }
+            ListView {
+                id: myListView
+                objectName: "myListView"
+                Layout.fillWidth: true; Layout.fillHeight: true
+                clip: true
+                model: myListModel
+                topMargin: 6; bottomMargin: 24
+                cacheBuffer: 400
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: WavesScrollBar {}
+                delegate: Item {
+                    id: ml
+                    required property int index
+                    required property var model
+                    readonly property string key: model.key
+                    readonly property bool found: model.phase === "found"
+                    readonly property var manual: root.myListManual[key]
+                    objectName: "myListRow_" + index
+                    width: ListView.view.width
+                    height: mlCol.implicitHeight
+
+                    Rectangle {
+                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
+                        radius: 8; color: mlHover.hovered || ml.manual ? root.surface0 : "transparent"
+                    }
+                    HoverHandler { id: mlHover }
+                    ColumnLayout {
+                        id: mlCol
+                        anchors.left: parent.left; anchors.right: parent.right
+                        anchors.leftMargin: 22; anchors.rightMargin: 22
+                        spacing: 0
+                        RowLayout {
+                            Layout.fillWidth: true; Layout.topMargin: 7; Layout.bottomMargin: 7
+                            spacing: 12
+                            Item {
+                                Layout.preferredWidth: 18; Layout.preferredHeight: 18
+                                Check {
+                                    objectName: "myListCheck"
+                                    visible: ml.found
+                                    checked: ml.model.picked
+                                    onToggled: root.myListPick(ml.index, !ml.model.picked)
+                                }
+                            }
+                            Item {
+                                Layout.preferredWidth: 42; Layout.preferredHeight: 42
+                                Art { anchors.fill: parent; visible: ml.found; url: ml.found ? ml.model.art : "" }
+                                Rectangle {
+                                    anchors.fill: parent; visible: !ml.found; radius: 6
+                                    color: "transparent"; border.width: 1; border.color: root.border1
+                                    // Text, not an Ico: a Shape that changes in a
+                                    // clipped row can leave its old face behind.
+                                    Text {
+                                        anchors.centerIn: parent; textFormat: Text.PlainText
+                                        text: ml.model.phase === "missing" ? "\u00d7" : ml.model.phase === "failed" ? "?" : "\u2026"
+                                        font.pixelSize: 18; font.family: root.mono; font.bold: true
+                                        color: ml.model.phase === "missing" ? root.red : root.textDim
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; enabled: ml.found
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: root.openAlbumPage(ml.model.albumId, "", ml.model.title, ml.model.art)
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 3
+                                Text {
+                                    objectName: "myListText"
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                    textFormat: Text.PlainText
+                                    text: ml.found ? root.myListText(ml.model) : ml.model.line
+                                    color: ml.found ? (mlTitleMa.containsMouse ? root.accent : root.textHi) : root.textLo
+                                    font.pixelSize: 14; font.bold: ml.found
+                                    MouseArea {
+                                        id: mlTitleMa
+                                        anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
+                                        width: Math.min(parent.width, parent.contentWidth)
+                                        enabled: ml.found; hoverEnabled: enabled
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: root.openAlbumPage(ml.model.albumId, "", ml.model.title, ml.model.art)
+                                    }
+                                }
+                                Text {
+                                    objectName: "myListState"
+                                    Layout.fillWidth: true; elide: Text.ElideRight
+                                    textFormat: Text.PlainText; font.pixelSize: 12
+                                    readonly property bool doubt: ml.found && !ml.model.sure
+                                    text: doubt ? "Check this one. You asked for: " + ml.model.line
+                                        : ml.found ? (ml.model.chosen ? "Your choice for: " : "You asked for: ") + ml.model.line
+                                        : ml.model.phase === "missing" ? "Not found on TIDAL"
+                                        : ml.model.phase === "failed" ? "Not searched yet"
+                                        : ml.model.phase === "searching" ? "Searching\u2026" : "Waiting"
+                                    color: doubt ? root.gold : ml.model.phase === "missing" ? root.red : root.textDim
+                                }
+                            }
+                            SpecBtn {
+                                objectName: "myListManualButton"
+                                compact: true
+                                label: ml.manual ? "CLOSE" : "SEARCH MANUALLY"
+                                onClicked: root.myListManualSet(ml.key, ml.manual ? null : { needle: ml.model.query })
+                            }
+                            DownloadButton {
+                                visible: ml.found
+                                Layout.alignment: Qt.AlignVCenter
+                                mediaId: ml.model.albumId; collectionCheck: true
+                                label: "Download"; noun: "Album"; gateKind: "album"
+                                libAlbum: ml.found ? ({ artist: ml.model.artist, title: ml.model.title, year: ml.model.year,
+                                    tracks: ml.model.tracks, audio_tracks: ml.model.audioTracks,
+                                    duration_sec: ml.model.duration, explicitFlag: ml.model.explicit ? 1 : -1 }) : null
+                                onTap: function(){ waves.downloadAlbum(ml.model.albumId) }
+                            }
+                        }
+                        // The line's own search, for when TIDAL's answer is
+                        // not the album meant.
+                        Loader {
+                            Layout.fillWidth: true; Layout.leftMargin: 30; Layout.bottomMargin: active ? 10 : 0
+                            active: !!ml.manual; visible: active
+                            sourceComponent: ColumnLayout {
+                                spacing: 4
+                                Component.onCompleted: { mlNeedle.text = ml.manual.needle; mlNeedle.forceActiveFocus(); mlNeedle.selectAll() }
+                                RowLayout {
+                                    Layout.fillWidth: true; spacing: 10
+                                    Rectangle {
+                                        Layout.fillWidth: true; implicitHeight: 34; radius: 7
+                                        color: root.surface2; border.width: 1
+                                        border.color: mlNeedle.activeFocus ? root.accentDim : root.outline
+                                        TextField {
+                                            id: mlNeedle
+                                            objectName: "myListNeedle"
+                                            anchors.fill: parent; leftPadding: 10; rightPadding: 10
+                                            background: null; verticalAlignment: TextInput.AlignVCenter
+                                            color: root.textHi; placeholderTextColor: root.textLo
+                                            font.pixelSize: 14; selectByMouse: true
+                                            placeholderText: "Artist and album, or paste a TIDAL album link\u2026"
+                                            Accessible.name: "Search for this album"
+                                            onAccepted: root.myListManualSearch(ml.key, text)
+                                        }
+                                    }
+                                    SpecBtn {
+                                        objectName: "myListNeedleGo"
+                                        label: "SEARCH"
+                                        onClicked: root.myListManualSearch(ml.key, mlNeedle.text)
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true; Layout.topMargin: 4
+                                    visible: text !== ""
+                                    textFormat: Text.PlainText; font.pixelSize: 12
+                                    color: root.textLo
+                                    text: !ml.manual ? "" : ml.manual.busy ? "Searching\u2026" : ml.manual.note
+                                }
+                                Repeater {
+                                    model: ml.manual ? ml.manual.albums : []
+                                    delegate: RowLayout {
+                                        id: mlHit
+                                        required property var modelData
+                                        Layout.fillWidth: true; spacing: 10
+                                        Art { Layout.preferredWidth: 32; Layout.preferredHeight: 32; url: mlHit.modelData.art || "" }
+                                        Text {
+                                            objectName: "myListHit"
+                                            Layout.fillWidth: true; elide: Text.ElideRight
+                                            textFormat: Text.PlainText; text: root.myListText(mlHit.modelData)
+                                            color: root.textHi; font.pixelSize: 13
+                                        }
+                                        SpecBtn {
+                                            objectName: "myListUse"
+                                            compact: true; primary: true; label: "USE THIS"
+                                            onClicked: root.myListChoose(ml.key, mlHit.modelData)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
 
         // ---- Releases page ---------------------------------------------
         ColumnLayout {
@@ -25013,7 +25432,7 @@ ApplicationWindow {
             // Browse layout switch (art-first vs console), floating over the
             // pane's bottom-right corner so it costs the landing page no row.
             Rectangle {
-                visible: root.signedIn && root.browseOpen && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && root.browsePageKey === ""
+                visible: root.signedIn && root.browseOpen && !root.artistOpen && !root.settingsOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen && root.browsePageKey === ""
                 anchors.right: parent.right; anchors.bottom: parent.top
                 anchors.rightMargin: 22; anchors.bottomMargin: 14
                 radius: 14; implicitHeight: 28; implicitWidth: styleSeg.implicitWidth + 10
@@ -25095,7 +25514,7 @@ ApplicationWindow {
                             // onActiveChanged refresh has run.
                             onClicked: {
                                 root.navPush(); root.markNav("settings")
-                                root.settingsOpen = true; root.artistOpen = false; root.libraryOpen = false; root.releasesOpen = false
+                                root.settingsOpen = true; root.artistOpen = false; root.libraryOpen = false; root.releasesOpen = false; root.myListOpen = false
                                 Qt.callLater(function() { settingsPage.jumpToCard("updates") })
                             }
                         }
@@ -26922,6 +27341,7 @@ ApplicationWindow {
                  : root.libraryCategory === "videos" ? libVideosList : null)
              : root.releasesOpen ? (root.releasesView === "manage" ? root.relFollowFlick()
                  : root.releasesView === "excluded" ? root.relExcludedFlick() : relFeedList)
+             : root.myListOpen ? myListView
              : root.browseOpen ? (root.browsePageKey === "" ? browseLanding : browseDrill)
              : root.settingsOpen ? null
              : results
@@ -26937,7 +27357,7 @@ ApplicationWindow {
                 libArtistsGrid, libAlbumsList, libTracksList, libPlaylistsList, libFolderList, libMixesList, libVideosList,
                 relFeedList, relFollowRoster, relFollowShelves, relFollowLedger,
                 relExcludedRoster, relExcludedShelves, relExcludedLedger,
-                queueList, settingsPage.scroller]
+                myListView, queueList, settingsPage.scroller]
         delegate: MomentumGuard {
             required property var modelData
             objectName: "momentumGuard_" + (modelData.objectName || "")
@@ -28430,7 +28850,7 @@ ApplicationWindow {
             && !updateOptInGate.shouldShow
         readonly property bool shouldShow: promptsClear
             && !setupSettings.flacNoticeSeen
-            && root.browseOpen && !root.settingsOpen && !root.artistOpen && !root.libraryOpen && !root.releasesOpen
+            && root.browseOpen && !root.settingsOpen && !root.artistOpen && !root.libraryOpen && !root.releasesOpen && !root.myListOpen
         // Latched: once up it stays until answered, whatever moves behind it.
         // Taken a beat later and re-read then: one flip (signedIn, say) can
         // reach this binding before the update prompt's, and the transient
