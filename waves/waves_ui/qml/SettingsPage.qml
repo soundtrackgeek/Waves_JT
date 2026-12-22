@@ -1943,12 +1943,12 @@ Item {
             }
         }
 
-        // The credit and the coffee button end the rail: pinned to its foot
+        // The credit ends the rail: pinned to its foot
         // while the list leaves room, scrolling up with it when it does not.
         Item {
             id: railFoot
             width: railFlick.width
-            height: footer.height + coffee.height + 14
+            height: footer.height + 8
             y: Math.max(railList.y + railList.height + 12, railFlick.height - height)
         // ── footer credit (easter egg), "made with [♥] by iamprivacy".
         // Types itself out while Settings shows it (the rail scrolled far
@@ -1958,7 +1958,7 @@ Item {
         Item {
             id: footer
             objectName: "settingsCredit"
-            width: parent.width; height: 44; y: coffee.height + 10
+            width: parent.width; height: 44; y: 4
             // In view: the rail is scrolled far enough to show it.
             readonly property bool fits: railFoot.y + footer.y + 20 < railFlick.contentY + railFlick.height
 
@@ -2121,18 +2121,6 @@ Item {
                         opacity: fBlink.on ? 0.9 : 0.0 }
                 }
             }
-        }
-
-        // Buy Me a Coffee, above the credit (CoffeeButton.qml).
-        // The steam runs only while Settings shows.
-        CoffeeButton {
-            id: coffee
-            objectName: "settingsCoffee"
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 4
-            uiFont: page.uiFont
-            padV: page.btnPadV
-            steaming: page.active
         }
         }
         }

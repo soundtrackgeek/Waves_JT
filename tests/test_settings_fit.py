@@ -14,8 +14,8 @@ minimum size:
 3. Every deep link Main.qml makes (jumpToCard) shows its section, and the
    FLAC one scrolls to the card itself.
 4. The section on show is stored (settings_section) for the next launch.
-5. The rail scrolls when the window is too short to hold it, so the coffee
-   button and the credit at its foot stay reachable.
+5. The rail scrolls when the window is too short to hold it, so the
+   credit at its foot stays reachable.
 6. The heart burst runs, clears itself, and the credit comes back whole.
 
 The bridge is built offline (``tidal=None``, cached login parked). Runs in a
@@ -386,19 +386,17 @@ def _run_scenario() -> int:
         failures.append(f"the section was not stored: {bridge.wavesPref('settings_section')!r}")
 
     # 5. The rail's foot is reachable at the smallest window.
-    coffee = named("settingsCoffee")
     credit = named("settingsCredit")
     scroller = q("settingsPage.railScroller")
-    if coffee is None or credit is None or scroller is None:
-        failures.append("the rail foot (coffee button, credit) is missing")
+    if credit is None or scroller is None:
+        failures.append("the rail foot (credit) is missing")
     else:
         scroller.setProperty("contentY", max(0.0, float(scroller.property("contentHeight")) - scroller.height()))
         settle(200)
         rail_bottom = scroller.mapToScene(QPointF(0, scroller.height())).y()
-        for name, it in (("coffee button", coffee), ("credit", credit)):
-            bottom = it.mapToScene(QPointF(0, it.height())).y()
-            if not it.isVisible() or bottom > rail_bottom + 1:
-                failures.append(f"the {name} cannot be scrolled into view ({bottom:.0f} > {rail_bottom:.0f})")
+        bottom = credit.mapToScene(QPointF(0, credit.height())).y()
+        if not credit.isVisible() or bottom > rail_bottom + 1:
+            failures.append(f"the credit cannot be scrolled into view ({bottom:.0f} > {rail_bottom:.0f})")
 
         # 6. The heart burst clears itself and the credit retypes.
         settle(2200)  # the credit types itself out first

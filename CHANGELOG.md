@@ -26,7 +26,8 @@ issue. A test enforces it.
 
 ### 🗑️ Removed
 
-- 💬 The "I need your help" message no longer opens over the app after every launch. The Buy me a coffee button for the original developer is still at the bottom of Settings.
+- 💬 The "I need your help" message no longer opens over the app after every launch.
+- ☕ The Buy me a coffee button at the bottom of Settings is gone.
 
 ## 🗂️ v0.3.1 (2026-12-22)
 

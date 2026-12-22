@@ -1,5 +1,5 @@
-"""This fork opens no donation note over the app, and an upstream merge must not
-bring it back. The Buy Me a Coffee button in Settings stays."""
+"""This fork shows no donation note or button, and an upstream merge must not bring
+them back."""
 
 from __future__ import annotations
 
@@ -8,8 +8,6 @@ from pathlib import Path
 
 QML = Path(__file__).resolve().parent.parent / "waves" / "waves_ui" / "qml"
 MAIN = (QML / "Main.qml").read_text(encoding="utf-8")
-SETTINGS = (QML / "SettingsPage.qml").read_text(encoding="utf-8")
-COFFEE = (QML / "CoffeeButton.qml").read_text(encoding="utf-8")
 
 
 def test_no_note_opens_over_the_app():
@@ -26,10 +24,7 @@ def test_the_artist_card_stays_under_every_prompt():
     assert "z: root.ahcInReview ? 1300 : 0" in card
 
 
-def test_settings_keeps_the_coffee_button():
-    block = re.search(r"CoffeeButton \{.*?\n        \}", SETTINGS, re.S).group(0)
-    assert 'objectName: "settingsCoffee"' in block
-    assert "steaming: page.active" in block
-    assert COFFEE.count("https://www.buymeacoffee.com/iamprivacy") == 1
-    assert "Qt.openUrlExternally(coffee.url)" in COFFEE
-    assert "buymeacoffee" not in SETTINGS
+def test_no_page_asks_for_a_donation():
+    for page in QML.glob("*.qml"):
+        text = page.read_text(encoding="utf-8")
+        assert "CoffeeButton" not in text and "buymeacoffee" not in text, page.name
