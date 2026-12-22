@@ -152,15 +152,18 @@ jobs:
           if (Test-Path "$tls\qopensslbackend.dll") { throw "the build ships Qt's OpenSSL plugin" }
           if (-not (Test-Path "$tls\qschannelbackend.dll")) { throw "the build has no TLS plugin" }
           Copy-Item ".venv\Lib\site-packages\PySide6\plugins\tls\qopensslbackend.dll" $tls
-          $foreign = "$env:ProgramFiles\Git\mingw64\bin"
-          if (-not (Test-Path "$foreign\libssl-3-x64.dll")) { throw "no foreign OpenSSL to test against" }
+          # A working pair, so that Qt would keep it loaded if it found it.
+          $foreign = (New-Item -ItemType Directory "$env:RUNNER_TEMP\foreign").FullName
+          Copy-Item "$dir\libssl-3.dll" "$foreign\libssl-3-x64.dll"
+          Copy-Item "$dir\libcrypto-3.dll" "$foreign\libcrypto-3-x64.dll"
           $env:PATH = "$foreign;$env:PATH"
           $app = Start-Process $exe -PassThru
           if ($app.WaitForExit(20000)) { throw "Waves exited early with $($app.ExitCode)" }
           $loaded = @((Get-Process -Id $app.Id).Modules.FileName)
           if (-not ($loaded -like "*\qschannelbackend.dll")) { throw "Qt never set up TLS, so this check proves nothing" }
-          $outside = $loaded | Where-Object { $_ -notlike "$dir\*" -and $_ -notlike "$env:SystemRoot\*" }
-          if ($outside) { throw "Waves loaded libraries from elsewhere: $outside" }
+          # By name: the app ships libssl-3.dll, and paths may come back in 8.3 form.
+          $decoys = $loaded | Where-Object { (Split-Path $_ -Leaf) -in "libssl-3-x64.dll", "libcrypto-3-x64.dll" }
+          if ($decoys) { throw "Waves loaded OpenSSL from PATH: $decoys" }
           $app.Kill($true); $app.WaitForExit()
           Set-Content "$dir\mine.txt" "not part of Waves"
           $gone = Start-Process "$dir\unins000.exe" $silent -Wait -PassThru
