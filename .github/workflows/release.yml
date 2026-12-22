@@ -123,7 +123,8 @@ jobs:
             clcache-
       - name: Build the app
         env:
-          NUITKA_CACHE_DIR_CLCACHE: .clcache
+          # A full path: Nuitka compiles from inside its own build folder.
+          NUITKA_CACHE_DIR_CLCACHE: ${{ github.workspace }}\.clcache
         run: |
           # Nuitka never trims this folder on a fresh machine, so start over
           # when old files have piled up.
@@ -135,6 +136,7 @@ jobs:
           poetry run make gui-waves-windows
           mv dist/waves.dist dist/Waves
           du -sh .clcache
+          [ -n "$(ls -A .clcache)" ] || echo "::warning::Nuitka kept no compiled files, so the next build will be a full one."
       - name: Keep the compiled files for the next build
         continue-on-error: true
         uses: actions/cache/save@v6

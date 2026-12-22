@@ -70,6 +70,7 @@ The build keeps its compiled C files in the GitHub Actions cache (`clcache-…`)
 ### Rules that keep updates working
 
 - **Do not create release tags or releases by hand.** The workflow creates both.
+- **Do not push a change to `.github/workflows` while a release is running.** GitHub then refuses to publish that release (`403 Resource not accessible by integration`). The push starts a new run that releases the same version.
 - **Never commit the signing key.** The private key is the repository secret `WAVES_SIGNING_KEY`; its public half is `UPDATE_PUBLIC_KEY` in `waves/waves_ui/signing.py`. If either is changed alone, every installed copy refuses all updates.
 - **Keep `REPO` in `waves/waves_ui/updater.py`** set to `soundtrackgeek/Waves_JT`.
 - **Do not rename the release files.** Installed copies choose their update by file name.
