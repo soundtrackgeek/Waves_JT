@@ -19,6 +19,7 @@ from mutagen.id3 import (
     TPE1,
     TPE2,
     TPOS,
+    TPUB,
     TRCK,
     TSRC,
     TXXX,
@@ -75,6 +76,35 @@ def _lrc_lines(lyrics: str) -> list[tuple[str, int]]:
             millis = int((fraction or "0").ljust(3, "0")[:3])
             lines.append((match[2].strip(), (int(minutes) * 60 + int(seconds)) * 1000 + millis))
     return sorted(lines, key=lambda pair: pair[1])
+
+
+# What a copyright line carries around the label's name: the marks and the
+# years, and after the name the terms it was released under.
+_COPYRIGHT_MARK_RE = re.compile(r"[\u2117\u00a9\u24c5\u24b8]|\(\s*[pc]\s*\)", re.IGNORECASE)
+_COPYRIGHT_LEAD_RE = re.compile(
+    r"^(?:[\s,;:&/.\-\u2013]+|(?:19|20)\d\d(?!\w)|(?:copyright|phonogram)\b|this compilation\b)+", re.IGNORECASE
+)
+_COPYRIGHT_TERMS_RE = re.compile(
+    r"[\s,;.(\-\u2013]+(?:(?:made\s+)?(?:under|with)\s+(?:an?\s+)?(?:exclusive\s+)?licen[sc]e"
+    r"|(?:exclusively\s+)?(?:licen[sc]ed|distributed|marketed|manufactured)\s+(?:exclusively\s+)?(?:to|by|from|through|via)\b"
+    r"|an?\s+(?:division|label|unit|imprint)\s+of\b|all rights reserved).*$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def publisher_of(copyright_line: str) -> str:
+    """The label named by a copyright line, "" when it names none.
+
+    TIDAL's track and album data has no label field; the line does name the
+    label: "2016 Nuclear Blast", "\u2117 2026 A Records under exclusive license to
+    B", or the name alone. Of two owners ("\u2117 2026 A \u00a9 2026 B") the first is
+    the recording's."""
+    for part in _COPYRIGHT_MARK_RE.split(copyright_line or ""):
+        name = _COPYRIGHT_LEAD_RE.sub("", " ".join(part.split()))
+        name = _COPYRIGHT_TERMS_RE.sub("", name).strip(" ,;:/-\u2013")
+        if name:
+            return name
+    return ""
 
 
 def _number_of(number: int, total: int) -> str:
@@ -347,6 +377,7 @@ class Metadata:
         genre: str = "",
         artist_ids: [str] = None,
         album_artist_ids: [str] = None,
+        publisher: str = "",
     ):
         self.path_file = path_file
         self.title = title
@@ -354,6 +385,7 @@ class Metadata:
         self.albumartist = albumartist
         self.artists = artists
         self.copy_right = copy_right
+        self.publisher = publisher
         self.tracknumber = tracknumber
         self.discnumber = discnumber
         self.totaldisc = totaldisc
@@ -470,6 +502,10 @@ class Metadata:
         self.m.tags["ALBUMARTIST"] = self.albumartist
         self.m.tags["ARTIST"] = self.artists
         self.m.tags["COPYRIGHT"] = self.copy_right
+        # Vorbis has no one name for the label: Picard, foobar and MusicBee
+        # read LABEL, Mp3tag shows PUBLISHER.
+        self.m.tags["LABEL"] = self.publisher
+        self.m.tags["PUBLISHER"] = self.publisher
         self.m.tags["TRACKNUMBER"] = str(self.tracknumber)
         # 0 means the count is unknown (the album summary carried none):
         # write nothing rather than "of 1" beside a real track number.
@@ -515,8 +551,13 @@ class Metadata:
         self.m.tags.add(TPE2(encoding=3, text=self.albumartist))  # TPE2 is the album artist
         self.m.tags.add(TPE1(encoding=3, text=self.artists))
         self.m.tags.add(TCOP(encoding=3, text=self.copy_right))
+        self.m.tags.add(TPUB(encoding=3, text=self.publisher))
         self.m.tags.add(TRCK(encoding=3, text=_number_of(self.tracknumber, self.totaltrack)))
         self.m.tags.add(TPOS(encoding=3, text=_number_of(self.discnumber, self.totaldisc)))
+        # ID3 keeps the totals inside those two ("3/12"). A program with a
+        # Total Tracks field of its own looks for these instead.
+        for desc, total in (("TOTALTRACKS", self.totaltrack), ("TOTALDISCS", self.totaldisc)):
+            self.m.tags.add(TXXX(encoding=3, desc=desc, text=str(total) if total > 0 else ""))
         self.m.tags.add(TDRC(encoding=3, text=self.date))
         self.m.tags.add(TDOR(encoding=3, text=self.date))
         self.m.tags.add(TCOM(encoding=3, text=self.composer))
@@ -557,6 +598,8 @@ class Metadata:
         self.m.tags["aART"] = self.albumartist
         self.m.tags["\xa9ART"] = self.artists
         self.m.tags["cprt"] = self.copy_right
+        self.m.tags["----:com.apple.iTunes:LABEL"] = self.publisher.encode("utf-8")
+        self.m.tags["----:com.apple.iTunes:PUBLISHER"] = self.publisher.encode("utf-8")
         self.m.tags["trkn"] = [[self.tracknumber, self.totaltrack]]
         self.m.tags["disk"] = [[self.discnumber, self.totaldisc]]
         self.m.tags["\xa9gen"] = self.genre

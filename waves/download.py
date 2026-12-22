@@ -100,7 +100,7 @@ from waves.helper.tidal import (
 from waves.http_pool import IdleDropAdapter
 from waves.lyrics import fetch_lrclib_lyrics, lyrics_file_choice
 from waves.lyrics_lavender import fetch_lavender_lyrics
-from waves.metadata import Metadata, MetadataUnreadable, carry_over_tags, join_genres, read_item_id
+from waves.metadata import Metadata, MetadataUnreadable, carry_over_tags, join_genres, publisher_of, read_item_id
 from waves.model.downloader import DownloadSegmentResult, TrackStreamInfo
 from waves.model.gui_data import ProgressBars
 from waves.poolgauge import PoolGauge
@@ -4555,6 +4555,9 @@ class Download:
             else album.release_date.strftime("%Y-%m-%d") if album and album.release_date else ""
         )
         copy_right: str = track.copyright if hasattr(track, "copyright") and track.copyright else ""
+        # The album's line first, so every track of a compilation names the label
+        # that put the album out, not the one each recording came from.
+        publisher: str = publisher_of(getattr(album, "copyright", None) or "") or publisher_of(copy_right)
         isrc: str = track.isrc if hasattr(track, "isrc") and track.isrc else ""
         lyrics_synced: str = ""
         lyrics_unsynced: str = ""
@@ -4640,6 +4643,7 @@ class Download:
                 lyrics=lyrics_synced if self.settings.data.lyrics_embed else "",
                 lyrics_unsynced=lyrics_unsynced if self.settings.data.lyrics_embed else "",
                 copy_right=copy_right,
+                publisher=publisher,
                 title=title,
                 artists=[a.name for a in track.artists],
                 album=album.name if album else "",

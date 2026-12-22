@@ -22,6 +22,13 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.5.2 (2026-12-22)
+
+### ✨ Added
+
+- 🏷️ Downloads now carry a **Publisher** tag with the record label, read from TIDAL's copyright line.
+- 🔢 MP3 files also carry the track and disc totals as separate Total Tracks and Total Discs fields, for programs that do not read them from the track number ("3/12").
+
 ## 🗂️ v0.5.1 (2026-12-22)
 
 ### 🐛 Fixed
