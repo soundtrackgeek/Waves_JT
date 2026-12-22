@@ -75,4 +75,4 @@ gh release view vX.Y.Z -R soundtrackgeek/Waves_JT --json isDraft,assets --jq '.i
 
 ### Merging from upstream
 
-An upstream merge usually conflicts in the version files, `CHANGELOG.md`, `REPO`, `UPDATE_PUBLIC_KEY` and the public key in `README.md`. Keep this fork's values. Leave out upstream's macOS and Linux build files (`release-or-test-build.yml`, `tools/appimage`, `tools/build_appimage.sh`, `tools/bundle_xcb_libs.sh`). Then choose a new version higher than this fork's latest release.
+An upstream merge usually conflicts in the version files, `CHANGELOG.md`, `REPO`, `UPDATE_PUBLIC_KEY` and the public key in `README.md`. Keep this fork's values. Leave out upstream's macOS and Linux build files (`release-or-test-build.yml`, `tools/appimage`, `tools/build_appimage.sh`, `tools/bundle_xcb_libs.sh`). Leave out the launch donation note too (`supportNoteGate` in `Main.qml`, `NoteShield.qml` and its tests; `noteUp` stays `false`). Then choose a new version higher than this fork's latest release.

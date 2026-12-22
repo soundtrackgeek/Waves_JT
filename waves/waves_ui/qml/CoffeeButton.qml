@@ -5,15 +5,14 @@ import QtQuick
 // Coffee's own yellow. The mug steams while `steaming` is set, and the steam
 // climbs higher and quicker while hovered. The mug's body sits on the middle
 // of the label's capitals, not on the canvas middle (the steam headroom
-// would push it low). Shared by the Settings sidebar foot and the launch
-// note, so the link lives here and nowhere else.
+// would push it low). Used at the foot of the Settings sidebar; the link
+// lives here and nowhere else.
 Item {
     id: coffee
     property string uiFont: ""
     property real padV: 5
     // The host says when it is on screen; the steam clock stops otherwise.
     property bool steaming: true
-    // The launch note asks in its own words; the Settings foot keeps this.
     property string label: "Buy me a coffee"
     signal opened()
     readonly property string url: "https://www.buymeacoffee.com/iamprivacy"

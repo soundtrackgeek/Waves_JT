@@ -22,6 +22,12 @@ A bullet that closes a reported issue names it in full and links to it:
 package managers), where a bare number is neither a link nor obviously an
 issue. A test enforces it.
 
+## 🗂️ v0.3.2 (2026-12-22)
+
+### 🗑️ Removed
+
+- 💬 The "I need your help" message no longer opens over the app after every launch. The Buy me a coffee button for the original developer is still at the bottom of Settings.
+
 ## 🗂️ v0.3.1 (2026-12-22)
 
 ### 🐛 Fixed

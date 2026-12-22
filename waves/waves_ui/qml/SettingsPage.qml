@@ -2123,8 +2123,8 @@ Item {
             }
         }
 
-        // Buy Me a Coffee, above the credit (CoffeeButton.qml, shared with
-        // the launch note). The steam runs only while Settings shows.
+        // Buy Me a Coffee, above the credit (CoffeeButton.qml).
+        // The steam runs only while Settings shows.
         CoffeeButton {
             id: coffee
             objectName: "settingsCoffee"
